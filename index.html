@@ -1,0 +1,3239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE 15 RULES - Co-op Supermarket Horror</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #04060a; color: #f1f5f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #gameCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1; touch-action: none;
+    }
+    .hidden { display: none !important; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; font-weight: 700; cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+      font-family: inherit; touch-action: manipulation;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-red { background: #dc2626; color: #fff; box-shadow: 0 4px 16px rgba(220,38,38,0.45); }
+    .btn-blue { background: #0284c7; color: #fff; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-ghost { background: rgba(15,23,42,0.88); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.35); }
+
+    /* Top HUD */
+    #hudLayer {
+      position: fixed; inset: 0; z-index: 20; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between; padding: 10px;
+    }
+    .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .hud-card {
+      pointer-events: auto; background: rgba(10, 15, 26, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.75); max-width: 260px;
+    }
+    .hud-card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .clock-text { font-family: monospace; font-size: 16px; font-weight: 800; color: #38bdf8; }
+    .sub-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+    .task-list { margin-top: 6px; padding-top: 6px; border-top: 1px solid #1e293b; font-size: 11px; line-height: 1.45; }
+    .task-item { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .hud-actions { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .hud-actions .btn { padding: 7px 10px; font-size: 11px; }
+
+    /* Crosshair & Prompt */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.85); background: rgba(56,189,248,0.4);
+      pointer-events: none; z-index: 15; transition: transform 0.1s;
+    }
+    #crosshair.active { transform: translate(-50%, -50%) scale(1.6); border-color: #facc15; background: rgba(250,204,21,0.5); }
+    #interactBanner {
+      position: fixed; top: 56%; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.94); border: 1px solid #38bdf8; color: #f8fafc;
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      z-index: 18; pointer-events: none; white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.75);
+    }
+    #alertToast {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      background: rgba(127,29,29,0.95); border: 1px solid #f87171; color: #fee2e2;
+      padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      z-index: 25; pointer-events: none; text-align: center; max-width: 92vw;
+      box-shadow: 0 6px 24px rgba(220,38,38,0.55);
+    }
+
+    /* Mobile Controls */
+    .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; padding-bottom: 4px; }
+    #joystickZone {
+      pointer-events: auto; position: relative; width: 112px; height: 112px;
+      border-radius: 50%; background: rgba(15,23,42,0.58);
+      border: 2px solid rgba(148,163,184,0.35); touch-action: none;
+    }
+    #joystickKnob {
+      position: absolute; top: 50%; left: 50%; width: 44px; height: 44px;
+      margin: -22px 0 0 -22px; border-radius: 50%;
+      background: rgba(56,189,248,0.85); border: 2px solid #fff;
+      pointer-events: none;
+    }
+    .mobile-btns { pointer-events: auto; display: grid; grid-template-columns: repeat(2, 74px); gap: 7px; }
+    .pad-btn {
+      height: 48px; border-radius: 12px; font-size: 11px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(15,23,42,0.88); color: #f8fafc; border: 1px solid rgba(148,163,184,0.4);
+      touch-action: manipulation; cursor: pointer;
+    }
+    .pad-btn:active { transform: scale(0.93); background: #0284c7; }
+    .pad-btn.use-btn {
+      background: rgba(5,150,105,0.94); border-color: #34d399;
+      grid-column: span 2; height: 44px; font-size: 12px;
+    }
+    .pad-btn.scan-btn {
+      background: rgba(30,41,59,0.88); border-color: #475569; color: #94a3b8;
+      grid-column: span 2; height: 46px; font-size: 11px;
+    }
+    .pad-btn.scan-btn.at-counter {
+      background: rgba(2,132,199,0.95); border-color: #7dd3fc; color: #fff;
+      box-shadow: 0 0 14px rgba(14,165,233,0.45);
+    }
+    .pad-btn.scan-btn.ready {
+      background: rgba(234,179,8,0.96); border-color: #fef08a; color: #090d16;
+      box-shadow: 0 0 18px rgba(250,204,21,0.75);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(3, 6, 12, 0.92);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      pointer-events: auto;
+    }
+    .modal-box {
+      width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+      background: #0f172a; border: 1px solid #334155; border-radius: 18px;
+      padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+      pointer-events: auto;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: rgba(220,38,38,0.2); border: 1px solid rgba(248,113,113,0.45);
+      color: #fca5a5; font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+    }
+    .title-main { font-size: 28px; font-weight: 900; margin: 10px 0 8px; letter-spacing: -0.02em; }
+    .title-main span { color: #ef4444; }
+    .desc-text { font-size: 13px; color: #cbd5e1; line-height: 1.55; margin-bottom: 16px; }
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .menu-grid .btn-full { grid-column: span 2; padding: 13px; font-size: 14px; }
+    .menu-grid .btn-half { padding: 11px 10px; font-size: 12px; }
+
+    /* Co-op Lobby Styles */
+    .room-code-display {
+      font-family: 'Courier New', monospace; font-size: 26px; font-weight: 900;
+      letter-spacing: 3px; color: #4ade80; background: #020617;
+      border: 2px dashed #22c55e; border-radius: 12px; padding: 12px;
+      text-align: center; margin: 8px 0; user-select: text; -webkit-user-select: text;
+    }
+    .room-input {
+      width: 100%; padding: 12px; border-radius: 10px;
+      background: #020617; border: 1px solid #38bdf8; color: #fff;
+      font-family: 'Courier New', monospace; font-size: 18px; font-weight: 800;
+      text-align: center; text-transform: uppercase; letter-spacing: 2px;
+      user-select: text; -webkit-user-select: text;
+    }
+
+    /* Tutorial Tabs & Rules List */
+    .tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
+    .tab-btn {
+      padding: 8px 6px; border-radius: 8px; font-size: 11px; font-weight: 700;
+      background: #1e293b; color: #94a3b8; border: 1px solid #334155; cursor: pointer;
+    }
+    .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .rule-card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 8px; font-size: 12px; line-height: 1.5;
+    }
+    .rule-card strong { color: #f87171; display: block; margin-bottom: 2px; }
+    .rule-how { color: #38bdf8; font-weight: 600; display: block; margin-top: 3px; }
+
+    /* Realistic Live CCTV Screen */
+    .cctv-monitor {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      background: #05070a; border: 3px solid #334155; border-radius: 10px;
+      overflow: hidden; margin: 10px 0;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.95);
+    }
+    #cctvCanvas {
+      width: 100%; height: 100%; display: block;
+      filter: grayscale(100%) contrast(135%) brightness(92%);
+    }
+    .cctv-scanlines {
+      position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 1px,
+        rgba(0,0,0,0.28) 2px,
+        rgba(0,0,0,0.28) 4px
+      );
+    }
+    .cctv-hud-overlay {
+      position: absolute; inset: 0; padding: 10px 12px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      pointer-events: none; font-family: 'Courier New', monospace;
+      color: #f8fafc; text-shadow: 1px 1px 2px #000;
+    }
+    .cctv-top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+    .rec-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      background: #ef4444; margin-right: 5px;
+      animation: blinkRec 1s infinite;
+    }
+    @keyframes blinkRec { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+    .cctv-bottom-bar { font-size: 11px; color: #e2e8f0; background: rgba(0,0,0,0.55); padding: 4px 8px; border-radius: 4px; }
+    .cctv-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .cctv-btns .btn.active-cam { background: #dc2626; color: #fff; border-color: #f87171; }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+  <div id="crosshair" class="hidden"></div>
+  <div id="interactBanner" class="hidden">กด [ใช้งาน] เพื่อโต้ตอบ</div>
+  <div id="alertToast" class="hidden"></div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hudLayer" class="hidden">
+    <div class="hud-top">
+      <div>
+        <div id="leftHudExpanded" class="hud-card">
+          <div class="hud-card-header">
+            <div>
+              <div class="sub-label">เวลาเข้ากะ <span id="coopBadgeHud" style="color:#4ade80;">• SOLO</span></div>
+              <div id="clockDisplay" class="clock-text">00:00 AM</div>
+            </div>
+            <button type="button" class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="toggleLeftHud(true)">✕ ซ่อน</button>
+          </div>
+          <div class="task-list">
+            <div class="task-item"><span>ลูกค้าที่บริการแล้ว:</span><strong id="servedCount" style="color:#4ade80;">0 คน</strong></div>
+            <div class="task-item"><span>ขยะหลังร้าน:</span><strong id="trashStatus" style="color:#fbbf24;">รอรอบทิ้ง</strong></div>
+            <div class="task-item"><span>ประตูหลังร้าน:</span><strong id="backDoorStatus" style="color:#4ade80;">ปิดสนิท</strong></div>
+            <div class="task-item"><span>สถานะเหตุการณ์สุ่ม:</span><strong id="utilityStatus" style="color:#38bdf8;">ปกติ</strong></div>
+            <div id="handItemRow" class="task-item hidden"><span>ถือในมือ:</span><strong id="handItemText" style="color:#f472b6;">ไม่มี</strong></div>
+          </div>
+        </div>
+        <button type="button" id="leftHudMinimized" class="btn btn-ghost hidden" style="pointer-events:auto;padding:7px 11px;font-size:12px;" onclick="toggleLeftHud(false)">
+          📋 <span id="miniClock">00:00 AM</span> • ภารกิจ
+        </button>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="btn btn-ghost" onclick="openModal('rulesModal')">📜 กฎ 15 ข้อ</button>
+        <button type="button" class="btn btn-ghost" onclick="openModal('tutorialModal')">❓ คู่มือ</button>
+        <button type="button" class="btn btn-ghost" onclick="pauseGame()">❚❚ พัก</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="joystickZone">
+        <div id="joystickKnob"></div>
+      </div>
+      <div class="mobile-btns">
+        <button type="button" id="scanBtn" class="pad-btn scan-btn" onclick="triggerScanProduct()">🔒 สแกน (ยืนหน้าเคาน์เตอร์)</button>
+        <button type="button" class="pad-btn use-btn" onclick="triggerInteract()">✋ หยิบ / ใช้งาน (INTERACT)</button>
+        <button type="button" id="runBtn" class="pad-btn" onclick="toggleRun()">🏃 วิ่ง: ปิด</button>
+        <button type="button" id="crouchBtn" class="pad-btn" onclick="toggleCrouch()">🧎 ย่อ: ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="startScreen" class="modal-backdrop">
+    <div class="modal-box">
+      <span class="badge">● REALISTIC CO-OP SUPERMARKET HORROR</span>
+      <h1 class="title-main">THE <span>15</span> RULES</h1>
+      <p class="desc-text">
+        เข้ากะดึกในซูเปอร์มาร์เก็ตใหญ่ (00:00 – 06:00 AM) เล่นคนเดียวหรือชวนเพื่อนเข้ากะ <b>Co-op</b> ช่วยกันสแกนสินค้าหน้าเคาน์เตอร์
+        เช็ดรอยเลือดด้วยไม้ม็อบ นำลังเนื้อจากห้อง Storage มาวางหน้าร้านเมื่อไฟแดง และเอาตัวรอดจากกฎสุ่มทั้ง 15 ข้อ!
+      </p>
+      <div class="menu-grid">
+        <button type="button" class="btn btn-red btn-full" onclick="startSoloWithTutorial()">▶ เล่นคนเดียว (SOLO SHIFT)</button>
+        <button type="button" class="btn btn-green btn-full" onclick="openCoopLobby()">👥 เล่น Co-op กับเพื่อน (สร้างรหัสห้อง / เข้าร่วม)</button>
+        <button type="button" class="btn btn-blue btn-half" onclick="openModal('tutorialModal')">❓ คู่มือ & กฎ 15 ข้อ</button>
+        <button type="button" class="btn btn-dark btn-half" onclick="openModal('settingsModal')">⚙ ตั้งค่าระบบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CO-OP LOBBY MODAL -->
+  <div id="coopModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="badge" style="background:rgba(16,185,129,0.2);border-color:#34d399;color:#6ee7b7;">● ONLINE CO-OP (2 PLAYERS)</span>
+        <button type="button" class="btn btn-dark" style="padding:5px 10px;font-size:11px;" onclick="closeCoopToStart()">✕ กลับ</button>
+      </div>
+      <h2 style="font-size:20px;font-weight:900;margin-bottom:6px;">เข้ากะร่วมกับเพื่อน (CO-OP ROOM)</h2>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">
+        แบ่งหน้าที่กัน: คนหนึ่งเฝ้าเคาน์เตอร์สแกนสินค้าและดูกล้อง CCTV อีกคนวิ่งจัดการห้อง Storage, เช็ดเลือด และวางลังเนื้อ!
+      </p>
+
+      <!-- Host Box -->
+      <div class="rule-card" style="border-color:#059669;">
+        <strong style="color:#4ade80;">1. สร้างห้อง (สำหรับหัวหน้าห้อง / HOST)</strong>
+        <div id="hostRoomCodeBox" class="room-code-display">SHOP-7492</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+          <button type="button" class="btn btn-dark" style="padding:9px;font-size:12px;" onclick="regenerateRoomCode()">🎲 สุ่มรหัสใหม่</button>
+          <button type="button" class="btn btn-blue" style="padding:9px;font-size:12px;" onclick="copyRoomCode()">📋 คัดลอกรหัสห้อง</button>
+        </div>
+        <button type="button" id="createHostBtn" class="btn btn-green" style="width:100%;padding:11px;margin-top:8px;font-size:13px;" onclick="hostCoopRoom()">📡 เปิดห้องรอเพื่อน (OPEN HOST)</button>
+        <div id="hostStatusText" style="font-size:11px;color:#fbbf24;margin-top:6px;text-align:center;">กด "เปิดห้องรอเพื่อน" เพื่อสร้างสัญญาณเชื่อมต่อ</div>
+        <button type="button" id="startCoopMatchBtn" class="btn btn-red hidden" style="width:100%;padding:12px;margin-top:8px;font-size:14px;" onclick="hostLaunchCoopGame()">▶ เริ่มกะดึกพร้อมเพื่อนทันที!</button>
+      </div>
+
+      <!-- Guest Box -->
+      <div class="rule-card" style="border-color:#0284c7;">
+        <strong style="color:#38bdf8;">2. เข้าร่วมห้อง (สำหรับเพื่อนที่ได้รับรหัส / GUEST)</strong>
+        <input type="text" id="joinCodeInput" class="room-input" placeholder="กรอกรหัส เช่น SHOP-7492" maxlength="12" style="margin-top:6px;" />
+        <button type="button" id="joinGuestBtn" class="btn btn-blue" style="width:100%;padding:11px;margin-top:8px;font-size:13px;" onclick="joinCoopRoom()">🔗 เข้าร่วมห้องของเพื่อน (JOIN ROOM)</button>
+        <div id="guestStatusText" style="font-size:11px;color:#94a3b8;margin-top:6px;text-align:center;">รอใส่รหัสห้องจากเพื่อน</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL MODAL -->
+  <div id="tutorialModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge">คู่มือพนักงานซูเปอร์มาร์เก็ต & กฎทั้ง 15 ข้อ</span>
+        <button type="button" class="btn btn-dark" style="padding:5px 10px;font-size:11px;" onclick="closeTutorialAndPlay()">✕ ปิด</button>
+      </div>
+      <div class="tab-bar">
+        <button type="button" id="tabBtn0" class="tab-btn active" onclick="switchTutTab(0)">1. อุปกรณ์ & ระบบสุ่ม</button>
+        <button type="button" id="tabBtn1" class="tab-btn" onclick="switchTutTab(1)">2. กฎข้อ 1 – 8</button>
+        <button type="button" id="tabBtn2" class="tab-btn" onclick="switchTutTab(2)">3. กฎข้อ 9 – 15</button>
+      </div>
+
+      <div id="tutTab0">
+        <div class="rule-card">
+          <strong>🎲 ระบบสุ่มเหตุการณ์กฎทุกข้อ & Co-op</strong>
+          • เหตุการณ์ในกฎทั้ง 15 ข้อจะ<b>สุ่มเกิดขึ้นแบบไม่เรียงลำดับ</b> ตลอดกะ 00:00 – 06:00 AM<br>
+          • <b>สแกนสินค้า:</b> ต้องยืนหน้าเคาน์เตอร์แคชเชียร์เท่านั้นจึงจะกดปุ่ม <b>[สแกนสินค้า]</b> ได้
+        </div>
+        <div class="rule-card">
+          <strong>🧰 อุปกรณ์สำคัญในห้อง STORAGE</strong>
+          1. <b>ไม้ม็อบ (Mop):</b> หยิบมาเช็ดรอยเลือดสีแดงที่สุ่มปรากฏบนพื้นระหว่างชั้นวางของ<br>
+          2. <b>ลังบรรจุเนื้อสด (Meat Crate):</b> เมื่อไฟในร้านเปลี่ยนเป็น<b>สีแดง</b> มีเวลา <b>30 วินาที</b> นำลังเนื้อมาวางจุดหน้าร้าน เพื่อให้อสูรกาย 3 ตัวมากินแทน<br>
+          3. <b>ถุงขยะดำ & คัตเอาต์ไฟ:</b> นำขยะออกไปทิ้งที่ลานจอดหลังร้านที่มีรั้วล้อม และสับคัตเอาต์เมื่อไฟดับ
+        </div>
+      </div>
+
+      <div id="tutTab1" class="hidden"></div>
+      <div id="tutTab2" class="hidden"></div>
+
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <button type="button" class="btn btn-green" style="flex:1;padding:12px;font-size:14px;" onclick="closeTutorialAndPlay()">✔ เข้าใจแล้ว เริ่มเข้ากะเลย!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="rulesModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="font-size:18px;font-weight:800;">📜 กฎเหล็กทั้ง 15 ข้อ (สุ่มเกิดตลอดคืน)</h2>
+        <button type="button" class="btn btn-dark" style="padding:6px 12px;font-size:12px;" onclick="closeModals()">✕ ปิด</button>
+      </div>
+      <div id="allRulesContainer"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 style="font-size:18px;font-weight:800;margin-bottom:12px;">⚙ ตั้งค่ากราฟิกและการควบคุม</h2>
+      <div class="rule-card">
+        <label style="display:block;margin-bottom:6px;font-weight:700;">ความไวในการหันมุมมอง: <span id="sensVal">1.0</span></label>
+        <input type="range" min="0.4" max="2.2" step="0.1" value="1.0" style="width:100%;" oninput="setSensitivity(this.value)" />
+      </div>
+      <div class="rule-card">
+        <label style="display:block;margin-bottom:6px;font-weight:700;">คุณภาพกราฟิก (FPS Optimization)</label>
+        <select id="gfxQuality" style="width:100%;padding:8px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;" onchange="setQuality(this.value)">
+          <option value="high">สูง (คมชัดเต็มระดับ)</option>
+          <option value="med" selected>สมดุล (60 FPS ลื่นไหลแนะนำ)</option>
+          <option value="low">ลื่นสูงสุด (ประหยัดแบต/เครื่องสเปกต่ำ)</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-blue" style="width:100%;padding:12px;margin-top:8px;" onclick="closeModals()">บันทึกและปิด</button>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pauseModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="text-align:center;">
+      <h2 style="font-size:22px;font-weight:900;margin-bottom:14px;">❚❚ พักชั่วคราว</h2>
+      <div style="display:grid;gap:10px;">
+        <button type="button" class="btn btn-green" style="padding:12px;" onclick="resumeGame()">▶ เล่นต่อ</button>
+        <button type="button" class="btn btn-blue" style="padding:12px;" onclick="openModal('tutorialModal')">❓ ดูคู่มือกฎ 15 ข้อ</button>
+        <button type="button" class="btn btn-dark" style="padding:12px;" onclick="openModal('settingsModal')">⚙ ตั้งค่า</button>
+        <button type="button" class="btn btn-red" style="padding:12px;" onclick="restartGame()">↻ เริ่มกะใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE 3D CCTV MONITOR MODAL -->
+  <div id="cctvModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:15px;font-weight:800;color:#e2e8f0;">📹 จอกล้องวงจรปิดสด (CASHIER & SECURITY CCTV)</h3>
+        <button type="button" class="btn btn-dark" style="padding:5px 10px;font-size:11px;" onclick="closeModals()">✕ ปิดจอ</button>
+      </div>
+      <div class="cctv-monitor">
+        <canvas id="cctvCanvas"></canvas>
+        <div class="cctv-scanlines"></div>
+        <div class="cctv-hud-overlay">
+          <div class="cctv-top-bar">
+            <span id="cctvTitle">CAM 01 - SUPERMARKET AISLES</span>
+            <span><span class="rec-dot"></span>REC <span id="cctvClock">00:00 AM</span></span>
+          </div>
+          <div id="cctvFeed" class="cctv-bottom-bar">กำลังถ่ายทอดสดภาพจากกล้องวงจรปิด...</div>
+        </div>
+      </div>
+      <div class="cctv-btns">
+        <button type="button" id="camBtn0" class="btn btn-dark active-cam" style="padding:8px 4px;font-size:11px;" onclick="selectCam(0)">CAM 01 ทางเดิน</button>
+        <button type="button" id="camBtn1" class="btn btn-dark" style="padding:8px 4px;font-size:11px;" onclick="selectCam(1)">CAM 02 ลานหน้า</button>
+        <button type="button" id="camBtn2" class="btn btn-dark" style="padding:8px 4px;font-size:11px;" onclick="selectCam(2)">CAM 03 ลานหลัง</button>
+        <button type="button" id="camBtn3" class="btn btn-dark" style="padding:8px 4px;font-size:11px;" onclick="selectCam(3)">CAM 04 ถังขยะ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / WIN MODAL -->
+  <div id="endModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="text-align:center;">
+      <span id="endBadge" class="badge">VIOLATION DETECTED</span>
+      <h2 id="endTitle" class="title-main">GAME <span>OVER</span></h2>
+      <p id="endReason" class="desc-text"></p>
+      <button type="button" class="btn btn-red" style="width:100%;padding:14px;font-size:15px;" onclick="restartGame()">↻ เริ่มกะใหม่อีกครั้ง</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script>
+    // ================= 15 RULES DATA =================
+    const RULES_DATA = [
+      { id: 1, title: "กฎข้อที่ 1: ห้ามปล่อยให้ร้านมืดเกิน 15 วินาที (สุ่มเกิด)", how: "หากไฟดับ ให้รีบไปที่ห้อง STORAGE กดสับคัตเอาต์ไฟสีแดงภายใน 15 วินาที" },
+      { id: 2, title: "กฎข้อที่ 2: สแกนสินค้าให้ลูกค้าปกติทุกคนหน้าเคาน์เตอร์", how: "ยืนประจำหน้าเคาน์เตอร์แคชเชียร์ รอลูกค้าเดินมาต่อคิว แล้วกดปุ่ม [สแกนสินค้า] เพื่อคิดเงิน" },
+      { id: 3, title: "กฎข้อที่ 3: ห้ามคิดเงินให้ลูกค้าที่ยิ้มกว้างผิดปกติ (สุ่มเกิด)", how: "หากพบลูกค้าหน้าซีดปากฉีกยิ้ม (Smiling Anomaly) ห้ามสแกนสินค้าเด็ดขาด ให้กดปุ่มสัญญาณเตือนสีแดงบนเคาน์เตอร์" },
+      { id: 4, title: "กฎข้อที่ 4: ทิ้งขยะในลานจอดรถหลังร้านเมื่อถึงเวลา (สุ่มเกิด)", how: "เมื่อแจ้งเตือนทิ้งขยะดังขึ้น ให้เข้าห้อง STORAGE หยิบถุงขยะดำ เปิดประตูหลังร้านไปทิ้งลงถังขยะสีเขียว 4 ล้อภายใน 35 วินาที" },
+      { id: 5, title: "กฎข้อที่ 5: ปิดประตูหลังร้านทุกครั้งหลังทิ้งขยะ", how: "เมื่อกลับเข้ามาในร้านแล้ว ให้หันกลับไปกดปิดประตูเหล็กหลังร้านทันที ห้ามเปิดทิ้งไว้" },
+      { id: 6, title: "กฎข้อที่ 6: อย่าจ้องเงาร่างสูงข้างถังขยะนานเกิน 3 วินาที (สุ่มเกิด)", how: "ขณะออกไปลานจอดหลังร้าน หากเห็นเงาดำยืนข้างถังขยะ ให้รีบหันหน้าหนีและเดินกลับเข้าร้านทันที" },
+      { id: 7, title: "กฎข้อที่ 7: ตรวจสอบกล้อง CCTV เพื่อเฝ้าระวังความผิดปกติ", how: "กดดูจอมอนิเตอร์ CCTV ที่เคาน์เตอร์แคชเชียร์ หรือในห้อง SECURITY CCTV เพื่อเช็กความผิดปกติรอบร้าน" },
+      { id: 8, title: "กฎข้อที่ 8: ห้ามเข้าใกล้รถที่เปิดไฟหน้าเองในลานจอด (สุ่มเกิด)", how: "หากรถเก๋งสีแดงในลานจอดเปิดไฟกะพริบเองโดยไม่มีคนขับ ห้ามเดินเข้าไปใกล้ตัวรถ" },
+      { id: 9, title: "กฎข้อที่ 9: ห้ามเปิดประตูรับเสียงเคาะปริศนา (สุ่มเกิด)", how: "เมื่อได้ยินเสียงเคาะประตูกระจกหน้าร้าน ห้ามเดินไปเปิดประตูหรือออกไปข้างนอกจนกว่าเสียงจะหยุด" },
+      { id: 10, title: "กฎข้อที่ 10: ปิดก๊อกน้ำในห้องน้ำหากได้ยินเสียงน้ำไหลเอง (สุ่มเกิด)", how: "เมื่อได้ยินเสียงน้ำไหลในห้อง BATHROOM ให้เดินเข้าไปกดปิดวาล์วก๊อกน้ำที่อ่างล้างหน้าทันที" },
+      { id: 11, title: "กฎข้อที่ 11: เก็บสินค้าที่ตกพื้นระหว่างชั้นวางของ (สุ่มเกิด)", how: "หากมีสินค้าตกหล่นลงพื้นเอง ให้เดินไปกดเก็บขึ้นชั้นวางให้เรียบร้อย" },
+      { id: 12, title: "กฎข้อที่ 12: ห้ามรับโทรศัพท์เมื่อดังขึ้นเอง (สุ่มเกิด)", how: "หากโทรศัพท์บนเคาน์เตอร์ดังขึ้น ห้ามกดรับสายเด็ดขาด ปล่อยให้ดังจนหยุดเอง" },
+      { id: 13, title: "กฎข้อที่ 13: อยู่ประจำร้านจนถึงเวลา 06:00 AM", how: "ปฏิบัติตามกฎทั้งหมดจนนาฬิกาเดินครบ 06:00 AM เพื่อจบกะอย่างปลอดภัย" },
+      { id: 14, title: "กฎข้อที่ 14: เช็ดรอยเลือดระหว่างชั้นวางของด้วยไม้ม็อบ (สุ่มเกิด)", how: "หากเห็นรอยเลือดอยู่ตรงระหว่างชั้นวางของ ให้รีบไปหยิบไม้ม็อบในห้อง STORAGE มาเช็ดให้สะอาดภายใน 28 วินาที" },
+      { id: 15, title: "กฎข้อที่ 15: ไฟแดงฉาน! นำลังเนื้อจาก Storage มาวางหน้าร้านใน 30 วิ (สุ่มเกิด)", how: "หากไฟในร้านเปลี่ยนเป็นสีแดง คุณมีเวลา 30 วินาทีในการหยิบลังเนื้อจากห้อง STORAGE มาวางไว้หน้าร้าน อสูรกาย 3 ตัวจะมากินเนื้อแทนกินคุณ" }
+    ];
+
+    const PRODUCT_NAMES = ['AQUA', 'COLA', 'TEA+', 'MILK', 'CHIPS', 'NOODLE', 'BREAD', 'BENTO', 'CLEAN'];
+
+    function populateRulesUI() {
+      const allContainer = document.getElementById('allRulesContainer');
+      const tab1 = document.getElementById('tutTab1');
+      const tab2 = document.getElementById('tutTab2');
+      allContainer.innerHTML = '';
+      tab1.innerHTML = '';
+      tab2.innerHTML = '';
+      RULES_DATA.forEach((r, idx) => {
+        const html = `<div class="rule-card"><strong>${r.title}</strong><span class="rule-how">วิธีรับมือ: ${r.how}</span></div>`;
+        allContainer.innerHTML += html;
+        if (idx < 8) tab1.innerHTML += html;
+        else tab2.innerHTML += html;
+      });
+    }
+    populateRulesUI();
+
+    // ================= GAME & CO-OP STATE =================
+    const state = {
+      running: false,
+      paused: false,
+      gameOver: false,
+      cctvOpen: false,
+      timeMinutes: 0,
+      served: 0,
+      heldItem: null,
+      trashNeeded: false,
+      trashTimer: 0,
+      trashDoneCount: 0,
+      backDoorOpen: false,
+      powerOut: false,
+      powerTimer: 0,
+      faucetOn: false,
+      faucetTimer: 0,
+      phoneRinging: false,
+      phoneTimer: 0,
+      cctvChecked: false,
+      fallenItemActive: false,
+      fallenTimer: 0,
+      bloodActive: false,
+      bloodTimer: 0,
+      bloodSpotIdx: 0,
+      redLightActive: false,
+      redLightTimer: 0,
+      meatPlacedFront: false,
+      monstersFeastingTimer: 0,
+      shadowActive: false,
+      shadowLookTimer: 0,
+      carAnomalyActive: false,
+      carAnomalyTimer: 0,
+      knockingActive: false,
+      knockingTimer: 0,
+      runningMode: false,
+      crouchMode: false,
+      sensitivity: 1.0,
+      camIndex: 0
+    };
+
+    const coop = {
+      peer: null,
+      conn: null,
+      role: 'solo', // 'solo' | 'host' | 'guest'
+      roomCode: 'SHOP-7492',
+      connected: false,
+      syncTimer: 0,
+      partnerPos: { x: -6.4, y: 1.65, z: 13.6 },
+      partnerYaw: Math.PI,
+      partnerHeld: null,
+      partnerWalkCycle: 0
+    };
+
+    // ================= CO-OP ROOM CODE & NETWORKING (PEERJS) =================
+    function generateRoomCodeString() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      return `SHOP-${num}`;
+    }
+
+    function regenerateRoomCode() {
+      coop.roomCode = generateRoomCodeString();
+      document.getElementById('hostRoomCodeBox').textContent = coop.roomCode;
+    }
+
+    function copyRoomCode() {
+      const code = coop.roomCode;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          showToast(`📋 คัดลอกรหัสห้อง ${code} แล้ว! ส่งให้เพื่อนได้เลย`);
+        }).catch(() => {
+          showToast(`รหัสห้องของคุณคือ: ${code}`);
+        });
+      } else {
+        showToast(`รหัสห้องของคุณคือ: ${code}`);
+      }
+    }
+
+    function openCoopLobby() {
+      initAudio();
+      regenerateRoomCode();
+      openModal('coopModal');
+    }
+
+    function closeCoopToStart() {
+      if (coop.peer) {
+        try { coop.peer.destroy(); } catch (e) {}
+        coop.peer = null;
+      }
+      coop.conn = null;
+      coop.connected = false;
+      coop.role = 'solo';
+      document.getElementById('hostStatusText').textContent = 'กด "เปิดห้องรอเพื่อน" เพื่อสร้างสัญญาณเชื่อมต่อ';
+      document.getElementById('startCoopMatchBtn').classList.add('hidden');
+      document.getElementById('createHostBtn').disabled = false;
+      document.getElementById('joinGuestBtn').disabled = false;
+      openModal('startScreen');
+    }
+
+    function hostCoopRoom() {
+      if (typeof Peer === 'undefined') {
+        document.getElementById('hostStatusText').textContent = '❌ ไม่สามารถโหลดระบบเครือข่าย PeerJS ได้ (โปรดเช็กอินเทอร์เน็ต)';
+        return;
+      }
+      if (coop.peer) { try { coop.peer.destroy(); } catch (e) {} }
+      const statusEl = document.getElementById('hostStatusText');
+      statusEl.style.color = '#38bdf8';
+      statusEl.textContent = `⏳ กำลังเปิดห้องรหัส ${coop.roomCode} ...`;
+      document.getElementById('createHostBtn').disabled = true;
+
+      const peerId = `THE15RULES-${coop.roomCode}`;
+      const peer = new Peer(peerId);
+      coop.peer = peer;
+      coop.role = 'host';
+
+      peer.on('open', () => {
+        statusEl.style.color = '#4ade80';
+        statusEl.textContent = `✅ ห้อง ${coop.roomCode} พร้อมแล้ว! ส่งรหัสให้เพื่อนกดเข้าร่วม`;
+      });
+
+      peer.on('connection', conn => {
+        coop.conn = conn;
+        setupCoopConnection(conn);
+        conn.on('open', () => {
+          coop.connected = true;
+          partnerMesh.visible = true;
+          statusEl.style.color = '#4ade80';
+          statusEl.textContent = '🎉 เพื่อนเข้าร่วมห้องแล้ว! กดปุ่มสีแดงด้านล่างเพื่อเริ่มเกม';
+          document.getElementById('startCoopMatchBtn').classList.remove('hidden');
+          showToast('🎉 เพื่อนเชื่อมต่อเข้าห้อง Co-op เรียบร้อย!');
+        });
+      });
+
+      peer.on('error', err => {
+        document.getElementById('createHostBtn').disabled = false;
+        statusEl.style.color = '#f87171';
+        if (err.type === 'unavailable-id') {
+          regenerateRoomCode();
+          statusEl.textContent = `⚠ รหัสซ้ำ สุ่มรหัสใหม่เป็น ${coop.roomCode} กรุณากดเปิดห้องอีกครั้ง`;
+        } else {
+          statusEl.textContent = `❌ เชื่อมต่อขัดข้อง (${err.type}) ลองกดเปิดห้องใหม่`;
+        }
+      });
+    }
+
+    function joinCoopRoom() {
+      if (typeof Peer === 'undefined') {
+        document.getElementById('guestStatusText').textContent = '❌ ไม่สามารถโหลดระบบเครือข่าย PeerJS ได้';
+        return;
+      }
+      let raw = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!raw) {
+        showToast('กรุณากรอกรหัสห้องของเพื่อนก่อน');
+        return;
+      }
+      if (!raw.startsWith('SHOP-')) raw = 'SHOP-' + raw;
+      coop.roomCode = raw;
+
+      const statusEl = document.getElementById('guestStatusText');
+      statusEl.style.color = '#38bdf8';
+      statusEl.textContent = `⏳ กำลังเชื่อมต่อเข้าห้อง ${raw} ...`;
+      document.getElementById('joinGuestBtn').disabled = true;
+
+      if (coop.peer) { try { coop.peer.destroy(); } catch (e) {} }
+      const peer = new Peer();
+      coop.peer = peer;
+      coop.role = 'guest';
+
+      peer.on('open', () => {
+        const conn = peer.connect(`THE15RULES-${raw}`, { reliable: true });
+        coop.conn = conn;
+        setupCoopConnection(conn);
+        conn.on('open', () => {
+          coop.connected = true;
+          partnerMesh.visible = true;
+          statusEl.style.color = '#4ade80';
+          statusEl.textContent = `✅ เชื่อมต่อเข้าห้อง ${raw} สำเร็จ! กำลังเข้าสู่ซูเปอร์มาร์เก็ต...`;
+          setTimeout(() => {
+            launchMatchNow();
+          }, 500);
+        });
+      });
+
+      peer.on('error', err => {
+        document.getElementById('joinGuestBtn').disabled = false;
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `❌ ไม่พบห้อง ${raw} หรือเพื่อนยังไม่กดเปิดห้อง (${err.type})`;
+      });
+    }
+
+    function setupCoopConnection(conn) {
+      conn.on('data', data => {
+        if (!data || !data.type) return;
+        if (data.type === 'start_game') {
+          launchMatchNow();
+        } else if (data.type === 'player_move') {
+          coop.partnerPos.x = data.x;
+          coop.partnerPos.y = data.y;
+          coop.partnerPos.z = data.z;
+          coop.partnerYaw = data.yaw;
+          updatePartnerHeldItem(data.held);
+        } else if (data.type === 'action') {
+          if (coop.role === 'host') executeActionById(data.actionId, true);
+        } else if (data.type === 'world_sync') {
+          if (coop.role === 'guest') applyWorldSync(data.world);
+        } else if (data.type === 'toast') {
+          showToast(data.msg, false);
+        } else if (data.type === 'game_over') {
+          triggerGameOver(data.ruleNum, data.reason, true);
+        } else if (data.type === 'victory') {
+          triggerVictory(true);
+        }
+      });
+
+      conn.on('close', () => {
+        coop.connected = false;
+        partnerMesh.visible = false;
+        updateCoopHudBadge();
+        showToast('⚠ เพื่อนหลุดการเชื่อมต่อจากห้อง Co-op');
+      });
+    }
+
+    function sendCoopMessage(payload) {
+      if (coop.conn && coop.conn.open) {
+        try { coop.conn.send(payload); } catch (e) {}
+      }
+    }
+
+    function hostLaunchCoopGame() {
+      sendCoopMessage({ type: 'start_game' });
+      launchMatchNow();
+    }
+
+    function serializeWorldState() {
+      return {
+        timeMinutes: state.timeMinutes,
+        served: state.served,
+        trashNeeded: state.trashNeeded,
+        trashTimer: state.trashTimer,
+        trashDoneCount: state.trashDoneCount,
+        backDoorOpen: state.backDoorOpen,
+        powerOut: state.powerOut,
+        powerTimer: state.powerTimer,
+        faucetOn: state.faucetOn,
+        faucetTimer: state.faucetTimer,
+        phoneRinging: state.phoneRinging,
+        fallenItemActive: state.fallenItemActive,
+        bloodActive: state.bloodActive,
+        bloodTimer: state.bloodTimer,
+        bloodSpotIdx: state.bloodSpotIdx,
+        redLightActive: state.redLightActive,
+        redLightTimer: state.redLightTimer,
+        meatPlacedFront: state.meatPlacedFront,
+        carAnomalyActive: state.carAnomalyActive,
+        knockingActive: state.knockingActive,
+        customers: customers.map(c => ({
+          x: c.mesh.position.x,
+          z: c.mesh.position.z,
+          ry: c.mesh.rotation.y,
+          state: c.state,
+          isAnomaly: c.isAnomaly,
+          itemName: c.itemName,
+          hasItem: !!c.heldItem
+        })),
+        monsters: monsters.map(m => ({
+          v: m.visible,
+          x: m.position.x,
+          z: m.position.z,
+          ry: m.rotation.y,
+          rx: m.rotation.x
+        }))
+      };
+    }
+
+    function applyWorldSync(w) {
+      if (!w) return;
+      state.timeMinutes = w.timeMinutes;
+      state.served = w.served;
+      state.trashNeeded = w.trashNeeded;
+      state.trashTimer = w.trashTimer;
+      state.trashDoneCount = w.trashDoneCount;
+      state.backDoorOpen = w.backDoorOpen;
+      state.powerOut = w.powerOut;
+      state.powerTimer = w.powerTimer;
+      state.faucetOn = w.faucetOn;
+      state.faucetTimer = w.faucetTimer;
+      state.phoneRinging = w.phoneRinging;
+      state.fallenItemActive = w.fallenItemActive;
+      state.bloodActive = w.bloodActive;
+      state.bloodTimer = w.bloodTimer;
+      state.bloodSpotIdx = w.bloodSpotIdx;
+      state.redLightActive = w.redLightActive;
+      state.redLightTimer = w.redLightTimer;
+      state.meatPlacedFront = w.meatPlacedFront;
+      state.carAnomalyActive = w.carAnomalyActive;
+      state.knockingActive = w.knockingActive;
+
+      fallenItemMesh.visible = state.fallenItemActive;
+      bloodSplatterMesh.visible = state.bloodActive;
+      if (state.bloodActive && bloodSplatterSpots[state.bloodSpotIdx]) {
+        bloodSplatterMesh.position.copy(bloodSplatterSpots[state.bloodSpotIdx]);
+      }
+      frontMeatDropMarker.visible = (state.redLightActive && !state.meatPlacedFront);
+      placedFrontMeatCrate.visible = state.meatPlacedFront;
+      storageMeatCrate.visible = (state.heldItem !== 'meat' && !state.meatPlacedFront);
+
+      if (state.redLightActive) setStoreLightMode('red');
+      else if (state.powerOut) setStoreLightMode('off');
+      else setStoreLightMode('normal');
+
+      if (!state.carAnomalyActive) carHeadlightL.intensity = 0;
+
+      // Sync Monsters
+      if (w.monsters) {
+        w.monsters.forEach((md, idx) => {
+          if (monsters[idx]) {
+            monsters[idx].visible = md.v;
+            monsters[idx].position.set(md.x, 0, md.z);
+            monsters[idx].rotation.y = md.ry;
+            monsters[idx].rotation.x = md.rx;
+          }
+        });
+      }
+
+      // Sync Customers for Guest
+      if (w.customers) {
+        while (customers.length > w.customers.length) {
+          const rem = customers.pop();
+          scene.remove(rem.mesh);
+        }
+        w.customers.forEach((cd, idx) => {
+          let npc = customers[idx];
+          if (!npc || npc.isAnomaly !== cd.isAnomaly) {
+            if (npc) scene.remove(npc.mesh);
+            npc = createHumanNPC(idx + 1, cd.isAnomaly);
+            customers[idx] = npc;
+          }
+          npc.mesh.position.set(cd.x, 0, cd.z);
+          npc.mesh.rotation.y = cd.ry;
+          npc.state = cd.state;
+          npc.itemName = cd.itemName;
+          if (cd.hasItem && !npc.heldItem) {
+            const m = createRealisticProductMesh(idx);
+            m.position.set(0, -0.26, 0.14);
+            npc.armR.add(m);
+            npc.heldItem = m;
+          }
+        });
+      }
+    }
+
+    // ================= UI CONTROLS =================
+    function setCanvasPointer(enabled) {
+      document.getElementById('gameCanvas').style.pointerEvents = enabled ? 'auto' : 'none';
+    }
+
+    function toggleLeftHud(hide) {
+      document.getElementById('leftHudExpanded').classList.toggle('hidden', hide);
+      document.getElementById('leftHudMinimized').classList.toggle('hidden', !hide);
+    }
+
+    function switchTutTab(idx) {
+      [0, 1, 2].forEach(i => {
+        document.getElementById('tutTab' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('tabBtn' + i).classList.toggle('active', i === idx);
+      });
+    }
+
+    function openModal(id) {
+      state.cctvOpen = (id === 'cctvModal');
+      state.paused = (id !== 'cctvModal' && coop.role === 'solo');
+      setCanvasPointer(false);
+      ['startScreen', 'coopModal', 'tutorialModal', 'rulesModal', 'settingsModal', 'pauseModal', 'cctvModal', 'endModal'].forEach(m => {
+        document.getElementById(m).classList.toggle('hidden', m !== id);
+      });
+      if (state.cctvOpen) {
+        resizeCctvRenderer();
+        selectCam(state.camIndex);
+      }
+    }
+
+    function closeModals() {
+      state.cctvOpen = false;
+      ['startScreen', 'coopModal', 'tutorialModal', 'rulesModal', 'settingsModal', 'pauseModal', 'cctvModal', 'endModal'].forEach(m => {
+        document.getElementById(m).classList.add('hidden');
+      });
+      if (state.running && !state.gameOver) {
+        state.paused = false;
+        setCanvasPointer(true);
+      }
+    }
+
+    function startSoloWithTutorial() {
+      initAudio();
+      coop.role = 'solo';
+      coop.connected = false;
+      partnerMesh.visible = false;
+      document.getElementById('startScreen').classList.add('hidden');
+      switchTutTab(0);
+      openModal('tutorialModal');
+    }
+
+    function updateCoopHudBadge() {
+      const badge = document.getElementById('coopBadgeHud');
+      if (coop.connected) {
+        badge.textContent = `• CO-OP (${coop.roomCode})`;
+        badge.style.color = '#4ade80';
+      } else {
+        badge.textContent = '• SOLO';
+        badge.style.color = '#38bdf8';
+      }
+    }
+
+    function launchMatchNow() {
+      closeModals();
+      document.getElementById('hudLayer').classList.remove('hidden');
+      document.getElementById('crosshair').classList.remove('hidden');
+      resetWorldState();
+      state.running = true;
+      state.paused = false;
+      state.cctvOpen = false;
+      setCanvasPointer(true);
+      updateCoopHudBadge();
+      if (window.innerWidth < 820) toggleLeftHud(true);
+      showToast(coop.connected
+        ? `เริ่มกะ Co-op (${coop.roomCode})! ช่วยกันดูแลร้านและระวังกฎสุ่มทั้ง 15 ข้อ!`
+        : "เริ่มกะ 00:00 AM — กฎทั้ง 15 ข้อจะสุ่มเกิดขึ้นตลอดคืน เตรียมพร้อมให้ดี!");
+    }
+
+    function closeTutorialAndPlay() {
+      document.getElementById('tutorialModal').classList.add('hidden');
+      if (!state.running) {
+        launchMatchNow();
+      } else {
+        state.paused = false;
+        state.cctvOpen = false;
+        setCanvasPointer(true);
+      }
+    }
+
+    function pauseGame() { openModal('pauseModal'); }
+    function resumeGame() { closeModals(); }
+    function restartGame() {
+      if (coop.role === 'guest' && coop.connected) {
+        showToast('รอหัวหน้าห้อง (Host) กดเริ่มกะใหม่');
+        return;
+      }
+      if (coop.connected && coop.role === 'host') {
+        sendCoopMessage({ type: 'start_game' });
+      }
+      launchMatchNow();
+    }
+
+    function setSensitivity(v) {
+      state.sensitivity = parseFloat(v);
+      document.getElementById('sensVal').textContent = state.sensitivity.toFixed(1);
+    }
+
+    function setQuality(q) {
+      if (!renderer) return;
+      renderer.setPixelRatio(q === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : (q === 'med' ? 1.0 : 0.78));
+    }
+
+    function toggleRun() {
+      state.runningMode = !state.runningMode;
+      if (state.runningMode) state.crouchMode = false;
+      document.getElementById('runBtn').textContent = state.runningMode ? '🏃 วิ่ง: เปิด' : '🏃 วิ่ง: ปิด';
+      document.getElementById('crouchBtn').textContent = '🧎 ย่อ: ปิด';
+    }
+
+    function toggleCrouch() {
+      state.crouchMode = !state.crouchMode;
+      if (state.crouchMode) state.runningMode = false;
+      document.getElementById('crouchBtn').textContent = state.crouchMode ? '🧎 ย่อ: เปิด' : '🧎 ย่อ: ปิด';
+      document.getElementById('runBtn').textContent = '🏃 วิ่ง: ปิด';
+    }
+
+    let toastTimer = null;
+    function showToast(msg, broadcast = false) {
+      const el = document.getElementById('alertToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4600);
+      if (broadcast && coop.connected && coop.role === 'host') {
+        sendCoopMessage({ type: 'toast', msg });
+      }
+    }
+
+    // ================= SPATIAL AUDIO =================
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, vol = 0.15) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playScanBeep() {
+      if (!audioCtx) return;
+      playTone(1320, 'sine', 0.08, 0.18);
+      setTimeout(() => playTone(1760, 'sine', 0.1, 0.16), 85);
+    }
+
+    // ================= THREE.JS OPTIMIZED ENGINE =================
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(1.0);
+
+    const cctvCanvas = document.getElementById('cctvCanvas');
+    const cctvRenderer = new THREE.WebGLRenderer({
+      canvas: cctvCanvas,
+      antialias: false,
+      stencil: false,
+      powerPreference: 'low-power'
+    });
+    cctvRenderer.setPixelRatio(0.85);
+    function resizeCctvRenderer() {
+      const rect = cctvCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        cctvRenderer.setSize(Math.floor(rect.width), Math.floor(rect.height), false);
+      }
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x04060c);
+    scene.fog = new THREE.FogExp2(0x050811, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 95);
+    const player = { x: -7.8, y: 1.65, z: 13.6, yaw: Math.PI, pitch: 0, radius: 0.38 };
+
+    const cctvCameras = [
+      { pos: [11.5, 3.85, 11.5], lookAt: [-1.0, 1.1, 0.0] },
+      { pos: [-11.5, 4.4, 19.5], lookAt: [-2.0, 0.8, 22.5] },
+      { pos: [13.5, 4.2, -19.5], lookAt: [6.5, 0.9, -24.5] },
+      { pos: [7.2, 3.9, -20.2], lookAt: [11.5, 1.1, -24.5] }
+    ];
+    const cctvCamObj = new THREE.PerspectiveCamera(72, 16 / 9, 0.1, 75);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (state.cctvOpen) resizeCctvRenderer();
+    });
+
+    // Solid AABB Colliders
+    const solidColliders = [];
+    function registerCollider(w, d, x, z, dynamicCheck = null) {
+      solidColliders.push({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2,
+        dynamicCheck
+      });
+    }
+
+    function resolvePlayerCollisions(nx, nz) {
+      const r = player.radius;
+      let rx = nx;
+      let rz = nz;
+      for (let iter = 0; iter < 2; iter++) {
+        for (const box of solidColliders) {
+          if (box.dynamicCheck && !box.dynamicCheck()) continue;
+          const closestX = Math.max(box.minX, Math.min(rx, box.maxX));
+          const closestZ = Math.max(box.minZ, Math.min(rz, box.maxZ));
+          const dx = rx - closestX;
+          const dz = rz - closestZ;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < r * r) {
+            const dist = Math.sqrt(distSq);
+            if (dist > 0.0001) {
+              const push = r - dist;
+              rx += (dx / dist) * push;
+              rz += (dz / dist) * push;
+            } else {
+              const penLeft = Math.abs(rx - box.minX);
+              const penRight = Math.abs(box.maxX - rx);
+              const penTop = Math.abs(rz - box.minZ);
+              const penBottom = Math.abs(box.maxZ - rz);
+              const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+              if (minPen === penLeft) rx = box.minX - r;
+              else if (minPen === penRight) rx = box.maxX + r;
+              else if (minPen === penTop) rz = box.minZ - r;
+              else rz = box.maxZ + r;
+            }
+          }
+        }
+      }
+      return { x: rx, z: rz };
+    }
+
+    // ================= PROCEDURAL TEXTURES =================
+    function createFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 124, 124);
+      ctx.strokeRect(130, 2, 124, 124);
+      ctx.strokeRect(2, 130, 124, 124);
+      ctx.strokeRect(130, 130, 124, 124);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(22, 28);
+      return tex;
+    }
+
+    function createAwningTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#5c4033';
+      ctx.fillRect(0, 0, 128, 64);
+      ctx.fillStyle = '#7c5846';
+      for (let x = 0; x < 128; x += 32) {
+        ctx.fillRect(x, 0, 16, 64);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 1);
+      return tex;
+    }
+
+    function createSupermarketSignTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(0, 0, 1024, 256);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, 988, 220);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(70, 124, 90, 8);
+      ctx.fillRect(864, 124, 90, 8);
+      ctx.font = 'bold 92px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SUPERMARKET', 512, 130);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createRecycleBinTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(128, 128, 64, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(112, 92, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(104, 106, 16, 36);
+      ctx.fillRect(136, 124, 24, 34);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('1100 L', 128, 218);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createBloodSplatterTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+      ctx.fillStyle = '#991b1b';
+      const blobs = [
+        [128, 128, 52], [95, 110, 34], [162, 140, 38], [118, 165, 28],
+        [150, 95, 24], [72, 145, 16], [185, 112, 14], [135, 72, 12]
+      ];
+      blobs.forEach(([bx, by, br]) => {
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(124, 126, 28, 0, Math.PI * 2);
+      ctx.fill();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createMeatCrateTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 248, 120);
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RAW MEAT', 128, 56);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('OFFERING CRATE', 128, 92);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createPartnerTagTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 252, 60);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CO-OP PARTNER', 128, 40);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createLabelTexture(bg, stripe, brand, sub) {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 96, 96);
+      ctx.fillStyle = stripe;
+      ctx.fillRect(0, 18, 96, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(brand, 48, 40);
+      ctx.font = '9px sans-serif';
+      ctx.fillText(sub, 48, 70);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createRoomSignTexture(title, subtitle, accentColor) {
+      const c = document.createElement('canvas');
+      c.width = 384; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 384, 96);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 376, 88);
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(10, 10, 10, 76);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(title, 34, 48);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 17px sans-serif';
+      ctx.fillText(subtitle, 36, 75);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createMenuBoardTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#84cc16';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, 236, 236);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SUPERMARKET', 128, 52);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('HOT COFFEE   $2.50', 128, 102);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('COLD SODA    $1.80', 128, 142);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('BENTO MEAL   $4.20', 128, 182);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('OPEN 24 HOURS', 128, 222);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const labelTextures = [
+      createLabelTexture('#e0f2fe', '#0284c7', 'AQUA', '600ml'),
+      createLabelTexture('#fee2e2', '#dc2626', 'COLA', 'SPARKLING'),
+      createLabelTexture('#fef3c7', '#d97706', 'TEA+', 'HONEY'),
+      createLabelTexture('#ffffff', '#2563eb', 'MILK', 'FRESH 100%'),
+      createLabelTexture('#fef08a', '#ea580c', 'CHIPS', 'CRISPY'),
+      createLabelTexture('#ffedd5', '#b91c1c', 'NOODLE', 'HOT CUP'),
+      createLabelTexture('#fce7f3', '#db2777', 'BREAD', 'SOFT'),
+      createLabelTexture('#dcfce7', '#16a34a', 'BENTO', 'FRESH MEAL'),
+      createLabelTexture('#e0e7ff', '#4f46e5', 'CLEAN', 'SPRAY')
+    ];
+
+    // ================= SHARED GEOMETRY & MATERIAL POOL =================
+    const sharedProdMats = labelTextures.map(tex => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }));
+    const sharedGeos = {
+      bottleBody: new THREE.CylinderGeometry(0.055, 0.055, 0.22, 8),
+      bottleNeck: new THREE.CylinderGeometry(0.025, 0.05, 0.06, 8),
+      canBody: new THREE.CylinderGeometry(0.048, 0.048, 0.17, 10),
+      cartonBox: new THREE.BoxGeometry(0.11, 0.21, 0.11),
+      snackBag: new THREE.BoxGeometry(0.16, 0.23, 0.085),
+      noodleCup: new THREE.CylinderGeometry(0.068, 0.052, 0.14, 10),
+      bentoTray: new THREE.BoxGeometry(0.22, 0.065, 0.16)
+    };
+    const sharedNeckMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe });
+
+    // ================= LIGHTING =================
+    const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.34);
+    scene.add(ambientLight);
+
+    const storeLights = [];
+    const ledFixtures = [];
+    const lightPositions = [
+      [-8.5, 4.1, 12.5],
+      [-2.0, 4.1, 4.0],
+      [4.5, 4.1, -5.5],
+      [-9.5, 4.1, -16.2],
+      [6.5, 4.1, -16.2]
+    ];
+    const ledGeo = new THREE.BoxGeometry(1.6, 0.06, 0.4);
+    lightPositions.forEach(([lx, ly, lz]) => {
+      const pt = new THREE.PointLight(0xfef3c7, 0.62, 19);
+      pt.position.set(lx, ly, lz);
+      scene.add(pt);
+      storeLights.push(pt);
+
+      const panel = new THREE.Mesh(ledGeo, new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+      panel.position.set(lx, 4.44, lz);
+      scene.add(panel);
+      ledFixtures.push(panel);
+    });
+
+    const streetLight1 = new THREE.PointLight(0xfef08a, 1.05, 28);
+    streetLight1.position.set(-4.5, 5.5, 24.5);
+    scene.add(streetLight1);
+    const streetLight2 = new THREE.PointLight(0xfef08a, 1.05, 28);
+    streetLight2.position.set(8.5, 5.2, -23.5);
+    scene.add(streetLight2);
+
+    // ================= STORE FLOOR, CEILING & EXTERIOR FACADE =================
+    const floorMat = new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.35, metalness: 0.1 });
+    const storeFloor = new THREE.Mesh(new THREE.PlaneGeometry(30, 38), floorMat);
+    storeFloor.rotation.x = -Math.PI / 2;
+    scene.add(storeFloor);
+
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 38),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = 4.5;
+    scene.add(ceiling);
+
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(34, 0.08, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 })
+    );
+    sidewalk.position.set(0, 0.02, 21.1);
+    scene.add(sidewalk);
+
+    const asphalt = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 110),
+      new THREE.MeshStandardMaterial({ color: 0x161f2e, roughness: 0.85 })
+    );
+    asphalt.rotation.x = -Math.PI / 2;
+    asphalt.position.y = -0.02;
+    scene.add(asphalt);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.24, roughness: 0.1 });
+    const frameWhiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+
+    function addSolidWall(w, h, d, x, y, z, mat = wallMat, isCollidable = true) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      scene.add(m);
+      if (isCollidable) registerCollider(w, d, x, z);
+      return m;
+    }
+
+    // Perimeter Walls
+    addSolidWall(0.35, 4.5, 38, -15, 2.25, 0, wallMat, true);
+    addSolidWall(0.35, 4.5, 38, 15, 2.25, 0, wallMat, true);
+
+    // Front Glass Facade (z = 19)
+    addSolidWall(12.2, 3.3, 0.22, -8.9, 1.65, 19, glassMat, true);
+    addSolidWall(12.2, 3.3, 0.22, 8.9, 1.65, 19, glassMat, true);
+
+    addSolidWall(0.45, 4.5, 0.45, -2.7, 2.25, 19.05, frameWhiteMat, true);
+    addSolidWall(0.45, 4.5, 0.45, 2.7, 2.25, 19.05, frameWhiteMat, true);
+    addSolidWall(30.4, 1.2, 0.45, 0, 3.9, 19.05, frameWhiteMat, false);
+
+    const mainFacadeSign = new THREE.Mesh(
+      new THREE.BoxGeometry(6.4, 1.05, 0.22),
+      new THREE.MeshBasicMaterial({ map: createSupermarketSignTexture() })
+    );
+    mainFacadeSign.position.set(0, 3.85, 19.32);
+    scene.add(mainFacadeSign);
+
+    const awningTex = createAwningTexture();
+    const awningMat = new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.7 });
+    [-8.9, 8.9].forEach(ax => {
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.65, 1.15), awningMat);
+      awning.position.set(ax, 3.15, 19.55);
+      awning.rotation.x = 0.22;
+      scene.add(awning);
+    });
+
+    const frontDoorLeft = addSolidWall(1.75, 2.9, 0.12, -0.9, 1.45, 19, glassMat, false);
+    const frontDoorRight = addSolidWall(1.75, 2.9, 0.12, 0.9, 1.45, 19, glassMat, false);
+
+    [-1.45, 1.45].forEach(gx => {
+      const gateL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.42), frameWhiteMat);
+      gateL.position.set(gx, 0.78, 17.6);
+      scene.add(gateL);
+
+      const bin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.65, 12),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 })
+      );
+      bin.position.set(gx * 1.45, 0.325, 19.55);
+      scene.add(bin);
+    });
+
+    // Back Wall & Service Door
+    addSolidWall(23.5, 4.5, 0.35, -3.25, 2.25, -19, wallMat, true);
+    addSolidWall(4.8, 4.5, 0.35, 12.6, 2.25, -19, wallMat, true);
+    addSolidWall(1.7, 1.7, 0.35, 9.35, 3.65, -19, wallMat, false);
+
+    const backDoorPivot = new THREE.Group();
+    backDoorPivot.position.set(8.5, 0, -19);
+    const backDoorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.68, 2.8, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 })
+    );
+    backDoorMesh.position.set(0.84, 1.4, 0);
+    backDoorPivot.add(backDoorMesh);
+    scene.add(backDoorPivot);
+    registerCollider(1.7, 0.35, 9.35, -19, () => !state.backDoorOpen);
+
+    // Back 4 Rooms Partition at z = -13.5
+    addSolidWall(3.0, 4.5, 0.25, -13.3, 2.25, -13.5, wallMat, true);
+    addSolidWall(5.7, 4.5, 0.25, -7.35, 2.25, -13.5, wallMat, true);
+    addSolidWall(5.8, 4.5, 0.25, 0.0, 2.25, -13.5, wallMat, true);
+    addSolidWall(5.7, 4.5, 0.25, 7.35, 2.25, -13.5, wallMat, true);
+    addSolidWall(3.0, 4.5, 0.25, 13.3, 2.25, -13.5, wallMat, true);
+
+    addSolidWall(1.6, 1.5, 0.25, -11.0, 3.75, -13.5, wallMat, false);
+    addSolidWall(1.6, 1.5, 0.25, -3.7, 3.75, -13.5, wallMat, false);
+    addSolidWall(1.6, 1.5, 0.25, 3.7, 3.75, -13.5, wallMat, false);
+    addSolidWall(1.6, 1.5, 0.25, 11.0, 3.75, -13.5, wallMat, false);
+
+    addSolidWall(0.25, 4.5, 5.5, -7.5, 2.25, -16.25, wallMat, true);
+    addSolidWall(0.25, 4.5, 5.5, 0.0, 2.25, -16.25, wallMat, true);
+    addSolidWall(0.25, 4.5, 5.5, 7.5, 2.25, -16.25, wallMat, true);
+
+    function createRoomSignMesh(title, sub, color, x, y, z) {
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 0.68, 0.08),
+        new THREE.MeshBasicMaterial({ map: createRoomSignTexture(title, sub, color) })
+      );
+      sign.position.set(x, y, z);
+      scene.add(sign);
+    }
+    createRoomSignMesh('STORAGE', 'คัตเอาต์ / ไม้ม็อบ / ลังเนื้อ', '#ef4444', -11.0, 2.9, -13.32);
+    createRoomSignMesh('EMPLOYEE', 'ห้องพักพนักงาน', '#38bdf8', -3.7, 2.9, -13.32);
+    createRoomSignMesh('BATHROOM', 'ห้องน้ำ / ก๊อกน้ำ', '#22c55e', 3.7, 2.9, -13.32);
+    createRoomSignMesh('SECURITY CCTV', 'ห้องกล้องวงจรปิด', '#f59e0b', 11.0, 2.9, -13.32);
+
+    // ================= MINIMALIST BATHROOM =================
+    const bathGroup = new THREE.Group();
+    const stoneTileMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+    const darkSlateMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+    const ceramicWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+
+    const bathBackWall = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.4, 0.08), stoneTileMat);
+    bathBackWall.position.set(3.75, 2.2, -18.78);
+    const bathFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.2), stoneTileMat);
+    bathFloor.rotation.x = -Math.PI / 2;
+    bathFloor.position.set(3.75, 0.01, -16.2);
+    bathGroup.add(bathBackWall, bathFloor);
+
+    const vanityTop = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.09, 0.62), darkSlateMat);
+    vanityTop.position.set(1.65, 0.82, -18.4);
+    const vanityShelf = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.08, 0.58), darkSlateMat);
+    vanityShelf.position.set(1.65, 0.48, -18.42);
+    registerCollider(1.5, 0.68, 1.65, -18.4);
+
+    const towelStack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.42), ceramicWhiteMat);
+    towelStack.position.set(1.65, 0.62, -18.42);
+
+    const sinkBasin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.44), ceramicWhiteMat);
+    sinkBasin.position.set(1.75, 0.94, -18.38);
+    const faucetStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22, 8), chromeMat);
+    faucetStem.position.set(1.75, 0.98, -18.62);
+    const faucetSpout = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.14), chromeMat);
+    faucetSpout.position.set(1.75, 1.08, -18.55);
+
+    const bathMirror = new THREE.Mesh(
+      new THREE.BoxGeometry(1.3, 1.45, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.75, roughness: 0.1 })
+    );
+    bathMirror.position.set(1.75, 1.95, -18.72);
+
+    const woodNiche = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 1.45, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 })
+    );
+    woodNiche.position.set(0.55, 1.95, -18.65);
+
+    const toiletBase = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.58), ceramicWhiteMat);
+    toiletBase.position.set(3.6, 0.21, -18.42);
+    const toiletTank = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.22), ceramicWhiteMat);
+    toiletTank.position.set(3.6, 0.64, -18.62);
+    const toiletLid = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.48), ceramicWhiteMat);
+    toiletLid.position.set(3.6, 0.44, -18.36);
+    registerCollider(0.55, 0.68, 3.6, -18.42);
+
+    const showerGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 2.35, 1.65),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.3, roughness: 0.1 })
+    );
+    showerGlass.position.set(4.65, 1.18, -17.9);
+    registerCollider(0.15, 1.65, 4.65, -17.9);
+
+    const showerPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.35, 8), chromeMat);
+    showerPipe.position.set(6.2, 1.65, -18.65);
+    const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), chromeMat);
+    showerHead.position.set(6.2, 2.3, -18.45);
+
+    bathGroup.add(
+      vanityTop, vanityShelf, towelStack, sinkBasin, faucetStem, faucetSpout,
+      bathMirror, woodNiche, toiletBase, toiletTank, toiletLid,
+      showerGlass, showerPipe, showerHead
+    );
+    scene.add(bathGroup);
+
+    // ================= CASHIER COUNTER + LIVE CCTV MONITOR =================
+    const counterGroup = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.55 });
+    const counterTopMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+
+    const cBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.0, 1.1), woodMat);
+    cBody.position.set(-8.5, 0.5, 12.2);
+    const cTop = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.08, 1.22), counterTopMat);
+    cTop.position.set(-8.5, 1.04, 12.2);
+    registerCollider(4.55, 1.25, -8.5, 12.2);
+
+    const cSide = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 2.4), woodMat);
+    cSide.position.set(-10.2, 0.5, 13.4);
+    const cSideTop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 2.5), counterTopMat);
+    cSideTop.position.set(-10.2, 1.04, 13.4);
+    const cCurve = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.04, 12), woodMat);
+    cCurve.position.set(-10.2, 0.52, 14.6);
+    const cCurveTop = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.08, 12), counterTopMat);
+    cCurveTop.position.set(-10.2, 1.04, 14.6);
+    registerCollider(1.25, 3.0, -10.2, 13.6);
+
+    const impulseRack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.24), counterTopMat);
+    impulseRack.position.set(-8.4, 0.52, 11.6);
+    registerCollider(1.1, 0.28, -8.4, 11.6);
+
+    counterGroup.add(cBody, cTop, cSide, cSideTop, cCurve, cCurveTop, impulseRack);
+    scene.add(counterGroup);
+
+    addSolidWall(3.2, 2.2, 0.6, -8.6, 1.1, 15.2, darkTrimMat, true);
+
+    const menuBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 1.5, 1.5),
+      new THREE.MeshBasicMaterial({ map: createMenuBoardTexture() })
+    );
+    menuBoard.position.set(-14.78, 2.2, 13.0);
+    scene.add(menuBoard);
+
+    const posBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.36), darkTrimMat);
+    posBase.position.set(-8.0, 1.14, 12.2);
+    const posMonitor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.08), darkTrimMat);
+    posMonitor.position.set(-8.0, 1.32, 12.24);
+    posMonitor.rotation.x = -0.25;
+    scene.add(posBase, posMonitor);
+
+    const cashierCctvStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), darkTrimMat);
+    cashierCctvStand.position.set(-7.0, 1.18, 12.2);
+    const cashierCctvBezel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.38, 0.06), darkTrimMat);
+    cashierCctvBezel.position.set(-7.0, 1.38, 12.2);
+    const cashierCctvScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.32, 0.02),
+      new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+    );
+    cashierCctvScreen.position.set(-7.0, 1.38, 12.23);
+    scene.add(cashierCctvStand, cashierCctvBezel, cashierCctvScreen);
+
+    const alarmButton = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.13, 0.1, 12),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d })
+    );
+    alarmButton.position.set(-6.45, 1.13, 12.1);
+    scene.add(alarmButton);
+
+    const storePhone = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.12, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x334155 })
+    );
+    storePhone.position.set(-9.1, 1.14, 12.2);
+    scene.add(storePhone);
+
+    // ================= LARGE SUPERMARKET SHELVES =================
+    const shelfProducts = [];
+    const shelfBrowsePoints = [];
+
+    function createRealisticProductMesh(typeIdx) {
+      const group = new THREE.Group();
+      const idx = typeIdx % 9;
+      const mat = sharedProdMats[idx];
+
+      if (idx === 0 || idx === 1) {
+        const body = new THREE.Mesh(sharedGeos.bottleBody, mat);
+        body.position.y = 0.11;
+        const neck = new THREE.Mesh(sharedGeos.bottleNeck, sharedNeckMat);
+        neck.position.y = 0.25;
+        group.add(body, neck);
+      } else if (idx === 2) {
+        const can = new THREE.Mesh(sharedGeos.canBody, mat);
+        can.position.y = 0.085;
+        group.add(can);
+      } else if (idx === 3) {
+        const box = new THREE.Mesh(sharedGeos.cartonBox, mat);
+        box.position.y = 0.105;
+        group.add(box);
+      } else if (idx === 4 || idx === 6) {
+        const bag = new THREE.Mesh(sharedGeos.snackBag, mat);
+        bag.position.y = 0.115;
+        group.add(bag);
+      } else if (idx === 5) {
+        const cup = new THREE.Mesh(sharedGeos.noodleCup, mat);
+        cup.position.y = 0.07;
+        group.add(cup);
+      } else {
+        const tray = new THREE.Mesh(sharedGeos.bentoTray, mat);
+        tray.position.y = 0.0325;
+        group.add(tray);
+      }
+
+      group.userData = { productType: idx, productName: PRODUCT_NAMES[idx], taken: false };
+      return group;
+    }
+
+    const shelfBackMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+    const shelfPlankMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 });
+    const shelfStripMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+    function buildGondolaShelf(x, z, lengthZ, startType) {
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.set(x, 0, z);
+      registerCollider(0.85, lengthZ, x, z);
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, lengthZ), shelfBackMat);
+      back.position.y = 1.0;
+      shelfGroup.add(back);
+
+      const tierHeights = [0.22, 0.70, 1.18, 1.66];
+      const plankGeo = new THREE.BoxGeometry(0.8, 0.04, lengthZ);
+      const stripGeo = new THREE.BoxGeometry(0.02, 0.035, lengthZ);
+
+      tierHeights.forEach((ty, tierIdx) => {
+        const plank = new THREE.Mesh(plankGeo, shelfPlankMat);
+        plank.position.y = ty;
+        shelfGroup.add(plank);
+
+        const stripL = new THREE.Mesh(stripGeo, shelfStripMat);
+        stripL.position.set(-0.4, ty, 0);
+        const stripR = new THREE.Mesh(stripGeo, shelfStripMat);
+        stripR.position.set(0.4, ty, 0);
+        shelfGroup.add(stripL, stripR);
+
+        const typeId = (startType + tierIdx) % 9;
+        for (let pz = -lengthZ / 2 + 0.45; pz <= lengthZ / 2 - 0.45; pz += 0.52) {
+          [-0.22, 0.22].forEach(px => {
+            const prod = createRealisticProductMesh(typeId);
+            prod.position.set(px, ty + 0.02, pz);
+            prod.rotation.y = px < 0 ? Math.PI / 2 : -Math.PI / 2;
+            shelfGroup.add(prod);
+            shelfProducts.push(prod);
+          });
+        }
+      });
+
+      scene.add(shelfGroup);
+
+      for (let bz = z - lengthZ / 2 + 0.9; bz <= z + lengthZ / 2 - 0.9; bz += 1.8) {
+        shelfBrowsePoints.push({ x: x - 1.05, z: bz, faceX: x, faceZ: bz });
+        shelfBrowsePoints.push({ x: x + 1.05, z: bz, faceX: x, faceZ: bz });
+      }
+    }
+
+    const gondolaXPositions = [-8.5, -3.2, 2.2, 7.6];
+    gondolaXPositions.forEach((gx, idx) => {
+      buildGondolaShelf(gx, 4.2, 6.2, idx * 2);
+      buildGondolaShelf(gx, -5.2, 6.2, idx * 2 + 1);
+    });
+
+    const fridgeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    for (let rz = -9; rz <= 13; rz += 2.75) {
+      addSolidWall(1.0, 2.5, 2.4, 14.3, 1.25, rz, fridgeMat, true);
+      addSolidWall(0.06, 2.2, 2.2, 13.78, 1.25, rz, glassMat, false);
+    }
+
+    // ================= STORAGE ROOM ITEMS (BREAKER, TRASH BAG, MOP, MEAT CRATE) =================
+    addSolidWall(0.6, 0.8, 0.22, -13.2, 1.6, -18.75, new THREE.MeshStandardMaterial({ color: 0xdc2626 }), true);
+
+    const trashBagProp = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.35, 1),
+      new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.3 })
+    );
+    trashBagProp.position.set(-10.2, 0.35, -17.6);
+    scene.add(trashBagProp);
+
+    const mopProp = new THREE.Group();
+    const mopHandle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 1.45, 8),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+    );
+    mopHandle.position.y = 0.78;
+    const mopHeadBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.06, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+    );
+    mopHeadBase.position.y = 0.08;
+    const mopStrands = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.08, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 })
+    );
+    mopStrands.position.y = 0.04;
+    mopProp.add(mopHandle, mopHeadBase, mopStrands);
+    mopProp.position.set(-13.8, 0, -15.8);
+    mopProp.rotation.z = -0.14;
+    scene.add(mopProp);
+
+    const meatCrateTex = createMeatCrateTexture();
+    const meatCrateMat = new THREE.MeshStandardMaterial({ map: meatCrateTex, roughness: 0.7 });
+    const rawMeatMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35 });
+
+    function buildMeatCrateMesh() {
+      const g = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.36, 0.48), meatCrateMat);
+      box.position.y = 0.18;
+      const meatChunk1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 1), rawMeatMat);
+      meatChunk1.position.set(-0.14, 0.36, 0);
+      const meatChunk2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 1), rawMeatMat);
+      meatChunk2.position.set(0.14, 0.36, 0.04);
+      g.add(box, meatChunk1, meatChunk2);
+      return g;
+    }
+
+    const storageMeatCrate = buildMeatCrateMesh();
+    storageMeatCrate.position.set(-9.2, 0, -15.6);
+    scene.add(storageMeatCrate);
+
+    const frontMeatDropMarker = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.62, 24),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
+    );
+    frontMeatDropMarker.rotation.x = -Math.PI / 2;
+    frontMeatDropMarker.position.set(0, 0.02, 16.5);
+    frontMeatDropMarker.visible = false;
+    scene.add(frontMeatDropMarker);
+
+    const placedFrontMeatCrate = buildMeatCrateMesh();
+    placedFrontMeatCrate.position.set(0, 0, 16.5);
+    placedFrontMeatCrate.visible = false;
+    scene.add(placedFrontMeatCrate);
+
+    const bloodSplatterSpots = [
+      new THREE.Vector3(-5.85, 0.015, 4.2),
+      new THREE.Vector3(-0.5, 0.015, -5.2),
+      new THREE.Vector3(4.9, 0.015, 4.2)
+    ];
+    const bloodSplatterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.5, 1.5),
+      new THREE.MeshBasicMaterial({ map: createBloodSplatterTexture(), transparent: true })
+    );
+    bloodSplatterMesh.rotation.x = -Math.PI / 2;
+    bloodSplatterMesh.position.copy(bloodSplatterSpots[0]);
+    bloodSplatterMesh.visible = false;
+    scene.add(bloodSplatterMesh);
+
+    addSolidWall(1.6, 0.8, 0.75, 11.2, 0.4, -15.6, new THREE.MeshStandardMaterial({ color: 0x1e293b }), true);
+    addSolidWall(0.85, 0.52, 0.1, 11.2, 1.08, -15.6, new THREE.MeshBasicMaterial({ color: 0x94a3b8 }), false);
+
+    const fallenItemMesh = createRealisticProductMesh(4);
+    fallenItemMesh.position.set(4.8, 0.08, 3.5);
+    fallenItemMesh.rotation.z = Math.PI / 2;
+    fallenItemMesh.visible = false;
+    scene.add(fallenItemMesh);
+
+    // ================= 3 MONSTERS FOR RULE 15 =================
+    const monsters = [];
+    function createMonsterEntity() {
+      const mGroup = new THREE.Group();
+      const fleshMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4 });
+      const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 1.15, 8), fleshMat);
+      torso.position.y = 1.15;
+      torso.rotation.x = 0.25;
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), fleshMat);
+      head.position.set(0, 1.78, 0.16);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeGlowMat);
+      eyeL.position.set(-0.08, 1.82, 0.34);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.08;
+
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.05, 0.1), fleshMat);
+      armL.position.set(-0.34, 1.05, 0.12);
+      const armR = armL.clone();
+      armR.position.x = 0.34;
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), fleshMat);
+      legL.position.set(-0.14, 0.42, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.14;
+
+      mGroup.add(torso, head, eyeL, eyeR, armL, armR, legL, legR);
+      mGroup.visible = false;
+      scene.add(mGroup);
+      return mGroup;
+    }
+
+    for (let i = 0; i < 3; i++) {
+      monsters.push(createMonsterEntity());
+    }
+
+    // ================= REALISTIC 3D CARS =================
+    function createRealisticCar(bodyColorHex, isSuv) {
+      const car = new THREE.Group();
+      const paintMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, metalness: 0.65, roughness: 0.25 });
+      const cabinGlassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.15 });
+      const trimBlackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
+      const rimSilverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+
+      const bodyH = isSuv ? 0.64 : 0.52;
+      const bodyLen = isSuv ? 4.45 : 4.65;
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.88, bodyH, bodyLen), paintMat);
+      chassis.position.y = 0.56;
+
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.08), trimBlackMat);
+      grille.position.set(0, 0.5, -bodyLen / 2 - 0.01);
+
+      const cabinLen = isSuv ? 2.65 : 2.35;
+      const cabinH = isSuv ? 0.54 : 0.46;
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.58, cabinH, cabinLen),
+        isSuv ? trimBlackMat : paintMat
+      );
+      cabin.position.set(0, 0.56 + bodyH / 2 + cabinH / 2 - 0.04, isSuv ? 0.22 : 0.18);
+
+      const glassBand = new THREE.Mesh(new THREE.BoxGeometry(1.61, cabinH * 0.74, cabinLen + 0.08), cabinGlassMat);
+      glassBand.position.copy(cabin.position);
+
+      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+      const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      [-0.66, 0.66].forEach(lx => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.11, 0.06), hlMat);
+        hl.position.set(lx, 0.62, -bodyLen / 2 - 0.01);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.06), tlMat);
+        tl.position.set(lx, 0.65, bodyLen / 2 + 0.01);
+        car.add(hl, tl);
+      });
+
+      const tireGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 14);
+      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.23, 12);
+      [[-0.88, -1.38], [0.88, -1.38], [-0.88, 1.38], [0.88, 1.38]].forEach(([wx, wz]) => {
+        const tire = new THREE.Mesh(tireGeo, trimBlackMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.position.set(wx, 0.34, wz);
+        const rim = new THREE.Mesh(rimGeo, rimSilverMat);
+        rim.rotation.z = Math.PI / 2;
+        rim.position.set(wx, 0.34, wz);
+        car.add(tire, rim);
+      });
+
+      car.add(chassis, grille, cabin, glassBand);
+      return car;
+    }
+
+    const redSedan = createRealisticCar(0xb91c1c, false);
+    redSedan.position.set(-5.8, 0, 26.2);
+    redSedan.rotation.y = 0.22;
+    scene.add(redSedan);
+    registerCollider(2.1, 4.6, -5.8, 26.2);
+
+    const greySuv = createRealisticCar(0x64748b, true);
+    greySuv.position.set(6.4, 0, 26.5);
+    greySuv.rotation.y = -0.18;
+    scene.add(greySuv);
+    registerCollider(2.1, 4.5, 6.4, 26.5);
+
+    const carHeadlightL = new THREE.PointLight(0xffffff, 0, 22);
+    carHeadlightL.position.set(-5.5, 0.85, 23.8);
+    scene.add(carHeadlightL);
+
+    // ================= BACK PARKING LOT + 4-WHEEL DUMPSTER + PERIMETER FENCE =================
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    const backCurb = new THREE.Mesh(
+      new THREE.BoxGeometry(30, 0.08, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
+    );
+    backCurb.position.set(0, 0.02, -19.8);
+    scene.add(backCurb);
+
+    [-11.5, -8.3, -5.1, -1.9, 1.3, 4.5].forEach(lx => {
+      const bayLine = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 4.8), lineMat);
+      bayLine.rotation.x = -Math.PI / 2;
+      bayLine.position.set(lx, 0.01, -25.4);
+      scene.add(bayLine);
+    });
+    const backWheelStopperMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 });
+    [-9.9, -6.7, -3.5, -0.3, 2.9].forEach(sx => {
+      const stopper = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.2), backWheelStopperMat);
+      stopper.position.set(sx, 0.06, -27.4);
+      scene.add(stopper);
+    });
+
+    const staffWhiteCar = createRealisticCar(0xe2e8f0, false);
+    staffWhiteCar.position.set(-3.5, 0, -25.2);
+    scene.add(staffWhiteCar);
+    registerCollider(2.1, 4.6, -3.5, -25.2);
+
+    const dumpsterGroup = new THREE.Group();
+    dumpsterGroup.position.set(11.6, 0, -24.5);
+    registerCollider(1.6, 2.3, 11.6, -24.5);
+
+    const binGreenMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 });
+    const binBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 1.95), binGreenMat);
+    binBody.position.y = 0.72;
+    const binRim = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.1, 2.08), binGreenMat);
+    binRim.position.y = 1.24;
+    const binLid = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.14, 2.02), binGreenMat);
+    binLid.position.y = 1.34;
+    const binLogoPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.75, 0.75),
+      new THREE.MeshBasicMaterial({ map: createRecycleBinTexture() })
+    );
+    binLogoPlate.position.set(-0.68, 0.74, 0);
+    binLogoPlate.rotation.y = -Math.PI / 2;
+    dumpsterGroup.add(binBody, binRim, binLid, binLogoPlate);
+
+    const wheelTireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 });
+    const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.09, 12);
+    [[-0.5, -0.75], [0.5, -0.75], [-0.5, 0.75], [0.5, 0.75]].forEach(([wx, wz]) => {
+      const wMesh = new THREE.Mesh(wheelGeo, wheelTireMat);
+      wMesh.rotation.z = Math.PI / 2;
+      wMesh.position.set(wx, 0.14, wz);
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.14), brassMat);
+      bracket.position.set(wx, 0.22, wz);
+      dumpsterGroup.add(wMesh, bracket);
+    });
+    scene.add(dumpsterGroup);
+
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 });
+    const fenceMeshMat = new THREE.MeshStandardMaterial({
+      color: 0x475569, metalness: 0.5, roughness: 0.4, transparent: true, opacity: 0.55
+    });
+
+    function buildFenceRun(x1, z1, x2, z2) {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const cx = (x1 + x2) / 2;
+      const cz = (z1 + z2) / 2;
+      const angle = Math.atan2(dx, dz);
+
+      const fenceGrp = new THREE.Group();
+      fenceGrp.position.set(cx, 0, cz);
+      fenceGrp.rotation.y = angle;
+
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), fenceMat);
+      topRail.position.y = 2.35;
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), fenceMat);
+      midRail.position.y = 1.25;
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), fenceMat);
+      botRail.position.y = 0.15;
+      const wirePanel = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.2, len), fenceMeshMat);
+      wirePanel.position.y = 1.25;
+      fenceGrp.add(topRail, midRail, botRail, wirePanel);
+
+      const postGeo = new THREE.BoxGeometry(0.12, 2.5, 0.12);
+      const picketGeo = new THREE.BoxGeometry(0.03, 2.3, 0.03);
+      for (let offset = -len / 2; offset <= len / 2 + 0.01; offset += 2.5) {
+        const post = new THREE.Mesh(postGeo, fenceMat);
+        post.position.set(0, 1.25, offset);
+        fenceGrp.add(post);
+      }
+      for (let offset = -len / 2 + 0.35; offset < len / 2; offset += 0.45) {
+        const picket = new THREE.Mesh(picketGeo, fenceMat);
+        picket.position.set(0, 1.22, offset);
+        fenceGrp.add(picket);
+      }
+
+      scene.add(fenceGrp);
+
+      const colW = Math.abs(dx) > Math.abs(dz) ? len : 0.35;
+      const colD = Math.abs(dz) > Math.abs(dx) ? len : 0.35;
+      registerCollider(colW, colD, cx, cz);
+    }
+
+    buildFenceRun(-15.0, -19.0, -15.0, -29.2);
+    buildFenceRun(-15.0, -29.2, 15.0, -29.2);
+    buildFenceRun(15.0, -29.2, 15.0, -19.0);
+
+    // Tall Shadow Entity beside Dumpster (Rule 6)
+    const dumpsterShadow = new THREE.Group();
+    const shadowBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.3, 2.45, 10),
+      new THREE.MeshBasicMaterial({ color: 0x020408 })
+    );
+    shadowBody.position.y = 1.22;
+    const shadowHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x020408 })
+    );
+    shadowHead.position.y = 2.6;
+    dumpsterShadow.add(shadowBody, shadowHead);
+    dumpsterShadow.position.set(9.8, 0, -24.8);
+    dumpsterShadow.visible = false;
+    scene.add(dumpsterShadow);
+
+    // ================= FIRST-PERSON HELD ITEMS =================
+    const heldTrashBag = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.18, 1),
+      new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.3 })
+    );
+    heldTrashBag.position.set(0.32, -0.28, -0.52);
+    heldTrashBag.visible = false;
+
+    const heldMop = new THREE.Group();
+    const hMopStick = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.018, 1.0, 8),
+      new THREE.MeshStandardMaterial({ color: 0xd97706 })
+    );
+    hMopStick.position.set(0, -0.1, 0);
+    const hMopHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.06, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })
+    );
+    hMopHead.position.set(0, -0.6, 0);
+    heldMop.add(hMopStick, hMopHead);
+    heldMop.position.set(0.35, -0.05, -0.55);
+    heldMop.rotation.x = 0.35;
+    heldMop.visible = false;
+
+    const heldMeatCrate = buildMeatCrateMesh();
+    heldMeatCrate.scale.set(0.55, 0.55, 0.55);
+    heldMeatCrate.position.set(0.0, -0.34, -0.55);
+    heldMeatCrate.visible = false;
+
+    camera.add(heldTrashBag, heldMop, heldMeatCrate);
+    scene.add(camera);
+
+    function setHeldItem(itemType) {
+      state.heldItem = itemType;
+      heldTrashBag.visible = (itemType === 'trash');
+      heldMop.visible = (itemType === 'mop');
+      heldMeatCrate.visible = (itemType === 'meat');
+
+      trashBagProp.visible = (itemType !== 'trash');
+      mopProp.visible = (itemType !== 'mop');
+      storageMeatCrate.visible = (itemType !== 'meat' && !state.meatPlacedFront);
+    }
+
+    // ================= 3D CO-OP PARTNER AVATAR =================
+    const partnerMesh = new THREE.Group();
+    const pShirtMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 });
+    const pApronMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+    const pSkinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.5 });
+    const pPantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+
+    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.6, 0.25), pShirtMat);
+    pTorso.position.y = 1.12;
+    const pApron = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.27), pApronMat);
+    pApron.position.y = 1.05;
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), pSkinMat);
+    pHead.position.y = 1.56;
+
+    const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 0.16), pPantsMat);
+    pLegL.position.set(-0.11, 0.41, 0);
+    const pLegR = pLegL.clone();
+    pLegR.position.x = 0.11;
+
+    const pArmL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.54, 0.12), pSkinMat);
+    pArmL.position.set(-0.29, 1.12, 0);
+    const pArmR = pArmL.clone();
+    pArmR.position.x = 0.29;
+
+    const pTag = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.85, 0.22),
+      new THREE.MeshBasicMaterial({ map: createPartnerTagTexture(), side: THREE.DoubleSide })
+    );
+    pTag.position.y = 1.98;
+
+    const pTrash = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.22, 1),
+      new THREE.MeshStandardMaterial({ color: 0x090d16 })
+    );
+    pTrash.position.set(0, -0.32, 0.15);
+    pTrash.visible = false;
+
+    const pMop = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 1.1, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd97706 })
+    );
+    pMop.position.set(0, -0.2, 0.18);
+    pMop.rotation.x = 0.4;
+    pMop.visible = false;
+
+    const pMeat = buildMeatCrateMesh();
+    pMeat.scale.set(0.6, 0.6, 0.6);
+    pMeat.position.set(-0.28, -0.25, 0.28);
+    pMeat.visible = false;
+
+    pArmR.add(pTrash, pMop, pMeat);
+    partnerMesh.add(pTorso, pApron, pHead, pLegL, pLegR, pArmL, pArmR, pTag);
+    partnerMesh.visible = false;
+    scene.add(partnerMesh);
+
+    function updatePartnerHeldItem(held) {
+      coop.partnerHeld = held;
+      pTrash.visible = (held === 'trash');
+      pMop.visible = (held === 'mop');
+      pMeat.visible = (held === 'meat');
+    }
+
+    // ================= ARTICULATED HUMAN CUSTOMERS =================
+    const customers = [];
+    const shirtColors = [0x2563eb, 0x059669, 0xd97706, 0x7c3aed, 0xdb2777, 0x0891b2, 0x475569, 0xea580c, 0x16a34a, 0x4f46e5];
+    const skinTones = [0xfcd5b5, 0xf1c27d, 0xe0ac69, 0xc68642, 0xfde2cc];
+
+    function createHumanNPC(variantIdx, isAnomaly) {
+      const root = new THREE.Group();
+      const scaleH = 0.94 + (variantIdx % 4) * 0.04;
+      const skin = isAnomaly ? 0xf8fafc : skinTones[variantIdx % skinTones.length];
+      const shirt = isAnomaly ? 0x1e293b : shirtColors[variantIdx % shirtColors.length];
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.55 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.7 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.24), shirtMat);
+      torso.position.y = 1.12;
+      root.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), skinMat);
+      head.position.y = 1.56;
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.156, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      hair.position.y = 1.58;
+      root.add(head, hair);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeMat);
+      eyeL.position.set(-0.05, 1.58, 0.135);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.05;
+      root.add(eyeL, eyeR);
+
+      if (isAnomaly) {
+        const smile = new THREE.Mesh(
+          new THREE.BoxGeometry(0.13, 0.032, 0.02),
+          new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+        );
+        smile.position.set(0, 1.51, 0.142);
+        root.add(smile);
+      }
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 0.16), pantsMat);
+      legL.position.set(-0.11, 0.41, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.11;
+
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.54, 0.12), skinMat);
+      armL.position.set(-0.28, 1.12, 0);
+      const armR = armL.clone();
+      armR.position.x = 0.28;
+
+      root.add(legL, legR, armL, armR);
+      root.scale.set(1, scaleH, 1);
+      root.position.set(0, 0, 21.5);
+      scene.add(root);
+
+      const targetSpot = shelfBrowsePoints[Math.floor(Math.random() * shelfBrowsePoints.length)];
+
+      return {
+        mesh: root,
+        legL, legR, armL, armR,
+        isAnomaly,
+        state: 'entering',
+        browseSpot: targetSpot,
+        browseTimer: 0,
+        heldItem: null,
+        itemName: 'AQUA',
+        walkCycle: 0
+      };
+    }
+
+    function spawnCustomer() {
+      if (coop.role === 'guest') return;
+      if (customers.length >= 4 || state.redLightActive) return;
+      const isAnomaly = Math.random() < 0.32 && !customers.some(c => c.isAnomaly);
+      const npc = createHumanNPC(Math.floor(Math.random() * 10), isAnomaly);
+      customers.push(npc);
+      if (isAnomaly) {
+        showToast("⚠ มีลูกค้าคนใหม่เดินเข้ามา... เช็กหน้าตาให้ดี (กฎข้อ 3)!", true);
+      }
+    }
+
+    const tempWorldPos = new THREE.Vector3();
+    function takeProductFromShelfNear(x, z) {
+      let best = null;
+      let bestDist = 3.2;
+      for (const p of shelfProducts) {
+        if (p.userData.taken) continue;
+        p.getWorldPosition(tempWorldPos);
+        const d = Math.hypot(tempWorldPos.x - x, tempWorldPos.z - z);
+        if (d < bestDist) {
+          bestDist = d;
+          best = p;
+        }
+      }
+      if (best) {
+        best.userData.taken = true;
+        best.visible = false;
+        return createRealisticProductMesh(best.userData.productType);
+      }
+      return createRealisticProductMesh(Math.floor(Math.random() * 9));
+    }
+
+    function restockShelvesIfLow() {
+      const takenList = shelfProducts.filter(p => p.userData.taken);
+      if (takenList.length > 35) {
+        takenList.slice(0, 20).forEach(p => {
+          p.userData.taken = false;
+          p.visible = true;
+        });
+      }
+    }
+
+    // ================= RESET & STORE LIGHTING MODES =================
+    function resetWorldState() {
+      Object.assign(state, {
+        gameOver: false,
+        cctvOpen: false,
+        timeMinutes: 0,
+        served: 0,
+        heldItem: null,
+        trashNeeded: false,
+        trashTimer: 0,
+        trashDoneCount: 0,
+        backDoorOpen: false,
+        powerOut: false,
+        powerTimer: 0,
+        faucetOn: false,
+        faucetTimer: 0,
+        phoneRinging: false,
+        phoneTimer: 0,
+        cctvChecked: false,
+        fallenItemActive: false,
+        fallenTimer: 0,
+        bloodActive: false,
+        bloodTimer: 0,
+        bloodSpotIdx: 0,
+        redLightActive: false,
+        redLightTimer: 0,
+        meatPlacedFront: false,
+        monstersFeastingTimer: 0,
+        shadowActive: false,
+        shadowLookTimer: 0,
+        carAnomalyActive: false,
+        carAnomalyTimer: 0,
+        knockingActive: false,
+        knockingTimer: 0
+      });
+
+      player.x = coop.role === 'guest' ? -6.4 : -7.8;
+      player.y = 1.65;
+      player.z = 13.6;
+      player.yaw = Math.PI;
+      player.pitch = 0;
+
+      setHeldItem(null);
+      fallenItemMesh.visible = false;
+      bloodSplatterMesh.visible = false;
+      frontMeatDropMarker.visible = false;
+      placedFrontMeatCrate.visible = false;
+      dumpsterShadow.visible = false;
+      carHeadlightL.intensity = 0;
+      backDoorPivot.rotation.y = 0;
+      monsters.forEach(m => m.visible = false);
+
+      customers.forEach(c => scene.remove(c.mesh));
+      customers.length = 0;
+
+      shelfProducts.forEach(p => { p.userData.taken = false; p.visible = true; });
+      setStoreLightMode('normal');
+      if (coop.role === 'host' || coop.role === 'solo') spawnCustomer();
+    }
+
+    function setStoreLightMode(mode) {
+      if (mode === 'normal') {
+        storeLights.forEach(l => { l.color.setHex(0xfef3c7); l.intensity = 0.62; });
+        ledFixtures.forEach(f => f.material.color.setHex(0xe2e8f0));
+        ambientLight.color.setHex(0x94a3b8);
+        ambientLight.intensity = 0.34;
+        scene.fog.color.setHex(0x050811);
+      } else if (mode === 'off') {
+        storeLights.forEach(l => { l.color.setHex(0xfef3c7); l.intensity = 0.02; });
+        ledFixtures.forEach(f => f.material.color.setHex(0x1e293b));
+        ambientLight.color.setHex(0x94a3b8);
+        ambientLight.intensity = 0.06;
+        scene.fog.color.setHex(0x03050a);
+      } else if (mode === 'red') {
+        storeLights.forEach(l => { l.color.setHex(0xff1e1e); l.intensity = 0.95; });
+        ledFixtures.forEach(f => f.material.color.setHex(0xdc2626));
+        ambientLight.color.setHex(0x7f1d1d);
+        ambientLight.intensity = 0.36;
+        scene.fog.color.setHex(0x220404);
+      }
+    }
+
+    function triggerGameOver(ruleNum, reasonText, fromNetwork = false) {
+      if (state.gameOver) return;
+      state.gameOver = true;
+      state.running = false;
+      state.cctvOpen = false;
+      playTone(110, 'sawtooth', 0.9, 0.25);
+      document.getElementById('endBadge').textContent = `ละเมิดกฎข้อที่ ${ruleNum}`;
+      document.getElementById('endTitle').innerHTML = 'GAME <span>OVER</span>';
+      document.getElementById('endReason').textContent = reasonText;
+      openModal('endModal');
+      if (!fromNetwork && coop.connected) {
+        sendCoopMessage({ type: 'game_over', ruleNum, reason: reasonText });
+      }
+    }
+
+    function triggerVictory(fromNetwork = false) {
+      if (state.gameOver) return;
+      state.gameOver = true;
+      state.running = false;
+      state.cctvOpen = false;
+      playTone(523, 'triangle', 0.6, 0.2);
+      document.getElementById('endBadge').textContent = 'SHIFT COMPLETED • 06:00 AM';
+      document.getElementById('endTitle').innerHTML = 'รอดชีวิต <span>สำเร็จ!</span>';
+      document.getElementById('endReason').textContent = `ทีมของคุณปฏิบัติตามกฎทั้ง 15 ข้อครบถ้วน และบริการลูกค้าไปทั้งหมด ${state.served} คน`;
+      openModal('endModal');
+      if (!fromNetwork && coop.connected) {
+        sendCoopMessage({ type: 'victory' });
+      }
+    }
+
+    // ================= CHECK IF PLAYER IS STANDING AT CASHIER COUNTER =================
+    function isPlayerAtCounter() {
+      return (player.x >= -10.8 && player.x <= -5.4 && player.z >= 10.2 && player.z <= 15.0);
+    }
+
+    // ================= DEDICATED SCAN BUTTON ACTION =================
+    function triggerScanProduct() {
+      if (!state.running || state.paused || state.gameOver) return;
+      initAudio();
+
+      if (!isPlayerAtCounter()) {
+        playTone(220, 'sawtooth', 0.12, 0.15);
+        showToast("🔒 ต้องเดินไปยืนประจำที่เคาน์เตอร์แคชเชียร์ก่อนจึงจะสแกนสินค้าได้!");
+        return;
+      }
+
+      if (coop.role === 'guest' && coop.connected) {
+        playScanBeep();
+        sendCoopMessage({ type: 'action', actionId: 'scan_product' });
+        return;
+      }
+
+      executeActionById('scan_product', false);
+    }
+
+    // ================= INTERACTION =================
+    const interactables = [
+      { id: 'pos', label: 'กด [ใช้งาน] หรือ [สแกนสินค้า] คิดเงินลูกค้า (POS)', pos: new THREE.Vector3(-8.0, 1.25, 12.2), radius: 2.5 },
+      { id: 'cctv', label: 'กด [ใช้งาน] ดูกล้องวงจรปิดสด (CASHIER CCTV)', pos: new THREE.Vector3(-7.0, 1.38, 12.2), radius: 2.5 },
+      { id: 'alarm', label: 'กด [ใช้งาน] ปุ่มเตือนภัยสีแดง (ไล่ลูกค้าผิดปกติ)', pos: new THREE.Vector3(-6.45, 1.13, 12.1), radius: 2.4 },
+      { id: 'phone', label: 'กด [ใช้งาน] รับโทรศัพท์ร้าน', pos: new THREE.Vector3(-9.1, 1.14, 12.2), radius: 2.4 },
+      { id: 'breaker', label: 'กด [ใช้งาน] สับคัตเอาต์ไฟ (STORAGE)', pos: new THREE.Vector3(-13.2, 1.6, -18.75), radius: 2.6 },
+      { id: 'trash', label: 'กด [ใช้งาน] หยิบถุงขยะดำ (STORAGE)', pos: new THREE.Vector3(-10.2, 0.5, -17.6), radius: 2.4 },
+      { id: 'mop', label: 'กด [ใช้งาน] หยิบไม้ม็อบ (STORAGE)', pos: new THREE.Vector3(-13.8, 0.8, -15.8), radius: 2.4 },
+      { id: 'meat', label: 'กด [ใช้งาน] หยิบลังเนื้อสด (STORAGE)', pos: new THREE.Vector3(-9.2, 0.5, -15.6), radius: 2.4 },
+      { id: 'place_meat', label: 'กด [ใช้งาน] วางลังเนื้อสดหน้าร้าน (ให้อสูรกาย)', pos: new THREE.Vector3(0, 0.2, 16.5), radius: 2.8 },
+      { id: 'blood', label: 'กด [ใช้งาน] ใช้ไม้ม็อบเช็ดรอยเลือด', pos: new THREE.Vector3(-5.85, 0.1, 4.2), radius: 2.5 },
+      { id: 'backdoor', label: 'กด [ใช้งาน] เปิด/ปิด ประตูหลังร้าน', pos: new THREE.Vector3(9.35, 1.4, -19.0), radius: 2.6 },
+      { id: 'dumpster', label: 'กด [ใช้งาน] ทิ้งถุงขยะลงถัง 1100 ลิตร (ลานจอดหลังร้าน)', pos: new THREE.Vector3(11.6, 1.0, -24.5), radius: 3.1 },
+      { id: 'faucet', label: 'กด [ใช้งาน] ปิดก๊อกน้ำอ่างล้างหน้า BATHROOM', pos: new THREE.Vector3(1.75, 0.95, -18.38), radius: 2.6 },
+      { id: 'cctv_room', label: 'กด [ใช้งาน] ดูกล้องวงจรปิด (SECURITY CCTV)', pos: new THREE.Vector3(11.2, 1.08, -15.6), radius: 2.5 },
+      { id: 'fallen', label: 'กด [ใช้งาน] เก็บสินค้าที่ตกพื้นขึ้นชั้น', pos: new THREE.Vector3(4.8, 0.2, 3.5), radius: 2.4 }
+    ];
+
+    let currentTarget = null;
+    const playerVec = new THREE.Vector3();
+
+    function updateInteractionPrompt() {
+      playerVec.set(player.x, player.y, player.z);
+      let found = null;
+      let minDist = 99;
+      for (const item of interactables) {
+        if (item.id === 'trash' && state.heldItem === 'trash') continue;
+        if (item.id === 'mop' && state.heldItem === 'mop') continue;
+        if (item.id === 'meat' && (state.heldItem === 'meat' || state.meatPlacedFront)) continue;
+        if (item.id === 'place_meat' && (!state.redLightActive || state.heldItem !== 'meat')) continue;
+        if (item.id === 'blood' && !state.bloodActive) continue;
+        if (item.id === 'dumpster' && state.heldItem !== 'trash') continue;
+        if (item.id === 'fallen' && !state.fallenItemActive) continue;
+
+        if (item.id === 'blood') item.pos.copy(bloodSplatterMesh.position);
+
+        const d = playerVec.distanceTo(item.pos);
+        if (d < item.radius && d < minDist) {
+          minDist = d;
+          found = item;
+        }
+      }
+      currentTarget = found;
+      const banner = document.getElementById('interactBanner');
+      const cross = document.getElementById('crosshair');
+      if (found) {
+        banner.textContent = found.label;
+        banner.classList.remove('hidden');
+        cross.classList.add('active');
+      } else {
+        banner.classList.add('hidden');
+        cross.classList.remove('active');
+      }
+
+      const atCounter = isPlayerAtCounter();
+      const waitingCustomer = customers.find(c => c.state === 'waiting_pay');
+      const scanBtn = document.getElementById('scanBtn');
+
+      scanBtn.classList.toggle('at-counter', atCounter && !waitingCustomer);
+      scanBtn.classList.toggle('ready', atCounter && !!waitingCustomer);
+
+      if (!atCounter) {
+        scanBtn.textContent = '🔒 สแกน (ยืนหน้าเคาน์เตอร์)';
+      } else if (waitingCustomer) {
+        scanBtn.textContent = `📷 สแกน: ${waitingCustomer.itemName}`;
+      } else {
+        scanBtn.textContent = '📷 สแกนสินค้า (พร้อมสแกน)';
+      }
+    }
+
+    function triggerInteract() {
+      if (!state.running || state.paused || state.gameOver) return;
+      initAudio();
+      if (!currentTarget) {
+        showToast("เข้าใกล้วัตถุ (เครื่องคิดเงิน, ไม้ม็อบ, ลังเนื้อ, ถุงขยะ, คัตเอาต์) แล้วกดใช้งาน");
+        return;
+      }
+
+      const id = currentTarget.id;
+      if (id === 'cctv' || id === 'cctv_room') {
+        state.cctvChecked = true;
+        openModal('cctvModal');
+        return;
+      }
+      if (id === 'trash') {
+        setHeldItem('trash');
+        playTone(240, 'sine', 0.15, 0.15);
+        showToast("🗑 หยิบถุงขยะดำแล้ว เปิดประตูหลังร้านออกไปทิ้งลงถังขยะสีเขียว 4 ล้อ");
+        return;
+      }
+      if (id === 'mop') {
+        setHeldItem('mop');
+        playTone(360, 'sine', 0.14, 0.15);
+        showToast("🧹 หยิบไม้ม็อบแล้ว เดินไปเช็ดรอยเลือดตรงระหว่างชั้นวางของ");
+        return;
+      }
+      if (id === 'meat') {
+        setHeldItem('meat');
+        playTone(280, 'triangle', 0.15, 0.18);
+        showToast("🥩 หยิบลังเนื้อสดแล้ว รีบนำไปวางไว้ที่จุดสีแดงบริเวณหน้าร้านทันที!");
+        return;
+      }
+      if (id === 'blood') {
+        if (state.heldItem !== 'mop') {
+          playTone(200, 'sawtooth', 0.15, 0.15);
+          showToast("⚠ ต้องไปหยิบไม้ม็อบในห้อง STORAGE มาก่อนจึงจะเช็ดรอยเลือดได้!");
+          return;
+        }
+      }
+
+      if (coop.role === 'guest' && coop.connected) {
+        if (id === 'place_meat' || id === 'dumpster') setHeldItem(null);
+        sendCoopMessage({ type: 'action', actionId: id });
+        return;
+      }
+
+      executeActionById(id, false);
+    }
+
+    function executeActionById(id, fromGuest) {
+      switch (id) {
+        case 'pos':
+        case 'scan_product': {
+          const waiting = customers.find(c => c.state === 'waiting_pay');
+          if (!waiting) {
+            if (!fromGuest) {
+              playTone(320, 'sine', 0.08, 0.12);
+              showToast("ยังไม่มีสินค้า/ลูกค้าที่เคาน์เตอร์ให้สแกน รอลูกค้าเดินมาต่อคิวก่อน");
+            }
+            return;
+          }
+          if (waiting.isAnomaly) {
+            triggerGameOver(3, "มีคนกดสแกนสินค้าให้ลูกค้าที่ยิ้มกว้างผิดปกติ! ต้องกดปุ่มสัญญาณเตือนสีแดงบนเคาน์เตอร์เท่านั้น");
+            return;
+          }
+          playScanBeep();
+          state.served++;
+          waiting.state = 'exiting';
+          showToast(`📷 สแกนสินค้า [${waiting.itemName}] สำเร็จ! (บริการลูกค้าแล้ว ${state.served} คน)`, true);
+          restockShelvesIfLow();
+          break;
+        }
+        case 'alarm': {
+          playTone(620, 'square', 0.35, 0.2);
+          const anomaly = customers.find(c => c.isAnomaly && c.state !== 'exiting');
+          if (anomaly) {
+            anomaly.state = 'exiting';
+            showToast("🚨 เสียงเตือนภัยดังขึ้น! ลูกค้าผิดปกติรีบหนีออกจากร้านไปแล้ว", true);
+          } else if (!fromGuest) {
+            showToast("🚨 ทดสอบสัญญาณเตือนภัย (ขณะนี้ไม่มีลูกค้าผิดปกติ)");
+          }
+          break;
+        }
+        case 'phone': {
+          if (state.phoneRinging) {
+            triggerGameOver(12, "มีคนกดรับสายโทรศัพท์ปริศนาที่ดังขึ้นเอง! เสียงกระซิบดึงคุณหายไปในความมืด");
+            return;
+          }
+          if (!fromGuest) showToast("📞 ไม่มีสายเรียกเข้าในขณะนี้");
+          break;
+        }
+        case 'breaker': {
+          playTone(300, 'triangle', 0.15, 0.2);
+          state.powerOut = false;
+          state.powerTimer = 0;
+          setStoreLightMode(state.redLightActive ? 'red' : 'normal');
+          showToast("💡 สับคัตเอาต์ขึ้นแล้ว! ไฟฟ้าในร้านกลับมาทำงาน", true);
+          break;
+        }
+        case 'place_meat': {
+          if (!fromGuest) setHeldItem(null);
+          state.meatPlacedFront = true;
+          placedFrontMeatCrate.visible = true;
+          frontMeatDropMarker.visible = false;
+          state.monstersFeastingTimer = 5.0;
+          playTone(440, 'sine', 0.25, 0.2);
+          showToast("🥩 วางลังเนื้อหน้าร้านสำเร็จ! อสูรกายทั้ง 3 ตัวกำลังเข้ามากินเนื้อ...", true);
+          monsters.forEach((m, idx) => {
+            m.visible = true;
+            m.position.set((idx - 1) * 1.4, 0, 22.5 + idx * 0.8);
+          });
+          break;
+        }
+        case 'blood': {
+          state.bloodActive = false;
+          state.bloodTimer = 0;
+          bloodSplatterMesh.visible = false;
+          playTone(520, 'sine', 0.18, 0.16);
+          showToast("✨ เช็ดรอยเลือดระหว่างชั้นวางของจนสะอาดเรียบร้อยแล้ว!", true);
+          break;
+        }
+        case 'backdoor': {
+          state.backDoorOpen = !state.backDoorOpen;
+          playTone(180, 'triangle', 0.2, 0.15);
+          showToast(state.backDoorOpen ? "🚪 เปิดประตูหลังร้านแล้ว (อย่าลืมปิดเมื่อกลับเข้ามา)" : "🚪 ปิดประตูหลังร้านสนิทแล้ว", true);
+          break;
+        }
+        case 'dumpster': {
+          if (!fromGuest) setHeldItem(null);
+          state.trashNeeded = false;
+          state.trashTimer = 0;
+          state.trashDoneCount++;
+          playTone(420, 'sine', 0.2, 0.18);
+          showToast("✔ ทิ้งขยะลงถัง 1100 ลิตรเรียบร้อย! รีบกลับเข้าร้านและปิดประตูหลังร้านทันที", true);
+          break;
+        }
+        case 'faucet': {
+          state.faucetOn = false;
+          state.faucetTimer = 0;
+          playTone(500, 'sine', 0.15, 0.15);
+          showToast("🚰 ปิดวาล์วก๊อกน้ำอ่างล้างหน้าในห้อง BATHROOM เรียบร้อยแล้ว", true);
+          break;
+        }
+        case 'fallen': {
+          state.fallenItemActive = false;
+          state.fallenTimer = 0;
+          fallenItemMesh.visible = false;
+          playTone(580, 'sine', 0.12, 0.15);
+          showToast("📦 เก็บสินค้าที่ตกพื้นกลับขึ้นชั้นวางเรียบร้อยแล้ว", true);
+          break;
+        }
+      }
+    }
+
+    function selectCam(idx) {
+      state.camIndex = idx;
+      [0, 1, 2, 3].forEach(i => {
+        document.getElementById('camBtn' + i).classList.toggle('active-cam', i === idx);
+      });
+      const titles = [
+        'CAM 01 - SUPERMARKET AISLES',
+        'CAM 02 - FRONT ENTRANCE & PARKING',
+        'CAM 03 - BACK FENCED PARKING LOT',
+        'CAM 04 - BACK DUMPSTER & FENCE'
+      ];
+      const feeds = [
+        state.bloodActive ? '⚠ WARNING: พบรอยเลือดบนพื้นระหว่างชั้นวางของ! ใช้ไม้ม็อบเช็ดด่วน' : `LIVE FEED: ลูกค้าในร้าน ${customers.length} คน`,
+        state.redLightActive ? '🚨 ALERT: อสูรกาย 3 ตัวกำลังมุ่งหน้ามาที่ประตูหน้าร้าน!' : (state.carAnomalyActive ? '⚠ WARNING: ไฟหน้ารถเก๋งสีแดงกะพริบเอง!' : 'LIVE FEED: ลานจอดรถหน้าร้านปกติ'),
+        state.backDoorOpen ? '⚠ WARNING: ประตูหลังร้านเปิดออกสู่ลานจอดรถ!' : 'LIVE FEED: ลานจอดรถหลังร้านที่มีรั้วล้อมรอบปกติ',
+        state.shadowActive ? '⚠ ALERT: ตรวจพบร่างเงาสูงยืนนิ่งข้างถังขยะสีเขียว!' : 'LIVE FEED: ถังขยะ 1100 ลิตรและแนวรั้วหลังร้านปกติ'
+      ];
+      document.getElementById('cctvTitle').textContent = titles[idx];
+      document.getElementById('cctvFeed').textContent = feeds[idx];
+
+      const camCfg = cctvCameras[idx];
+      cctvCamObj.position.set(...camCfg.pos);
+      cctvCamObj.lookAt(...camCfg.lookAt);
+    }
+
+    // ================= INPUT HANDLING =================
+    const moveInput = { x: 0, z: 0 };
+    const keys = {};
+
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      keys[e.code] = true;
+      if (e.code === 'KeyE') triggerInteract();
+      if (e.code === 'KeyF') triggerScanProduct();
+      if (e.code === 'Tab') {
+        e.preventDefault();
+        const hidden = document.getElementById('leftHudExpanded').classList.contains('hidden');
+        toggleLeftHud(!hidden);
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const joyZone = document.getElementById('joystickZone');
+    const joyKnob = document.getElementById('joystickKnob');
+    let joyTouchId = null;
+
+    joyZone.addEventListener('touchstart', e => {
+      e.stopPropagation();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoystick(t);
+    }, { passive: true });
+
+    joyZone.addEventListener('touchmove', e => {
+      e.stopPropagation();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) updateJoystick(t);
+      }
+    }, { passive: true });
+
+    const resetJoy = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          moveInput.x = 0; moveInput.z = 0;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+        }
+      }
+    };
+    joyZone.addEventListener('touchend', resetJoy, { passive: true });
+    joyZone.addEventListener('touchcancel', resetJoy, { passive: true });
+
+    function updateJoystick(touch) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = touch.clientX - cx;
+      let dy = touch.clientY - cy;
+      const maxR = 38;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      moveInput.x = dx / maxR;
+      moveInput.z = dy / maxR;
+    }
+
+    let lookTouchId = null;
+    let lastLookX = 0, lastLookY = 0;
+
+    canvas.addEventListener('touchstart', e => {
+      if (!state.running || state.paused) return;
+      const t = e.changedTouches[0];
+      lookTouchId = t.identifier;
+      lastLookX = t.clientX;
+      lastLookY = t.clientY;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (!state.running || state.paused) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lastLookX;
+          const dy = t.clientY - lastLookY;
+          lastLookX = t.clientX;
+          lastLookY = t.clientY;
+          player.yaw -= dx * 0.0055 * state.sensitivity;
+          player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - dy * 0.0045 * state.sensitivity));
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    }, { passive: true });
+
+    let mouseDown = false;
+    canvas.addEventListener('mousedown', () => { mouseDown = true; });
+    window.addEventListener('mouseup', () => { mouseDown = false; });
+    window.addEventListener('mousemove', e => {
+      if (!mouseDown || !state.running || state.paused) return;
+      player.yaw -= e.movementX * 0.003 * state.sensitivity;
+      player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - e.movementY * 0.0025 * state.sensitivity));
+    });
+
+    // ================= MAIN GAME LOOP =================
+    let lastTime = performance.now();
+    let spawnCooldown = 5;
+    let eventCooldown = 12;
+    let uiSyncTimer = 0;
+    const toShadowVec = new THREE.Vector3();
+    const lookDirVec = new THREE.Vector3();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      if (state.running && !state.paused && !state.gameOver) {
+        updateSimulation(dt, now);
+      }
+
+      if (state.cctvOpen) {
+        const prevAmb = ambientLight.intensity;
+        ambientLight.intensity = Math.max(prevAmb, 0.65);
+        cctvRenderer.render(scene, cctvCamObj);
+        ambientLight.intensity = prevAmb;
+      } else {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function updateSimulation(dt, now) {
+      if (!state.cctvOpen) {
+        let fInput = moveInput.z;
+        let sInput = moveInput.x;
+        if (keys['KeyW'] || keys['ArrowUp']) fInput -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) fInput += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) sInput -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) sInput += 1;
+
+        const speed = state.runningMode ? 6.2 : (state.crouchMode ? 2.3 : 4.2);
+        const forwardX = -Math.sin(player.yaw);
+        const forwardZ = -Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw);
+        const rightZ = -Math.sin(player.yaw);
+
+        let nx = player.x + (forwardX * -fInput + rightX * sInput) * speed * dt;
+        let nz = player.z + (forwardZ * -fInput + rightZ * sInput) * speed * dt;
+
+        nx = Math.max(-22, Math.min(22, nx));
+        nz = Math.max(-28.6, Math.min(30, nz));
+
+        if (state.knockingActive && nz > 18.6) {
+          triggerGameOver(9, "มีคนเปิดประตูกระจกรับเสียงเคาะปริศนา!");
+          return;
+        }
+
+        const resolved = resolvePlayerCollisions(nx, nz);
+        player.x = resolved.x;
+        player.z = resolved.z;
+      }
+
+      const targetY = state.crouchMode ? 1.05 : 1.65;
+      player.y += (targetY - player.y) * 10 * dt;
+
+      camera.position.set(player.x, player.y, player.z);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+
+      if (coop.connected && partnerMesh.visible) {
+        const dx = coop.partnerPos.x - partnerMesh.position.x;
+        const dz = coop.partnerPos.z - partnerMesh.position.z;
+        const moved = Math.hypot(dx, dz);
+        partnerMesh.position.x += dx * 12 * dt;
+        partnerMesh.position.z += dz * 12 * dt;
+        partnerMesh.scale.y = coop.partnerPos.y < 1.3 ? 0.68 : 1.0;
+        partnerMesh.rotation.y = coop.partnerYaw + Math.PI;
+        pTag.lookAt(camera.position);
+
+        if (moved > 0.01) {
+          coop.partnerWalkCycle += dt * 11;
+          const sw = Math.sin(coop.partnerWalkCycle) * 0.55;
+          pLegL.rotation.x = sw;
+          pLegR.rotation.x = -sw;
+          pArmL.rotation.x = -sw * 0.6;
+        } else {
+          pLegL.rotation.x = 0;
+          pLegR.rotation.x = 0;
+        }
+      }
+
+      const nearFront = (Math.hypot(player.x, player.z - 19) < 3.4) ||
+        (coop.connected && Math.hypot(coop.partnerPos.x, coop.partnerPos.z - 19) < 3.4) ||
+        customers.some(c => Math.hypot(c.mesh.position.x, c.mesh.position.z - 19) < 3.5) ||
+        (state.redLightActive && state.meatPlacedFront);
+      const targetSlide = nearFront ? 1.65 : 0;
+      frontDoorLeft.position.x += (-0.9 - targetSlide - frontDoorLeft.position.x) * 6 * dt;
+      frontDoorRight.position.x += (0.9 + targetSlide - frontDoorRight.position.x) * 6 * dt;
+
+      const targetBackRot = state.backDoorOpen ? -Math.PI / 2 : 0;
+      backDoorPivot.rotation.y += (targetBackRot - backDoorPivot.rotation.y) * 6 * dt;
+
+      // ================= HOST AUTHORITY SIMULATION =================
+      if (coop.role === 'host' || !coop.connected) {
+        state.timeMinutes += dt * 1.6;
+        if (state.timeMinutes >= 360) {
+          triggerVictory();
+          return;
+        }
+
+        spawnCooldown -= dt;
+        if (spawnCooldown <= 0) {
+          spawnCustomer();
+          spawnCooldown = 13 + Math.random() * 8;
+        }
+
+        for (let i = customers.length - 1; i >= 0; i--) {
+          const c = customers[i];
+          const pos = c.mesh.position;
+
+          if (c.state === 'entering') {
+            if (moveEntityTowards(c, 0, 15.8, 2.0, dt)) {
+              c.state = 'walking_to_shelf';
+            }
+          } else if (c.state === 'walking_to_shelf') {
+            if (moveEntityTowards(c, c.browseSpot.x, c.browseSpot.z, 1.9, dt)) {
+              c.state = 'picking';
+              c.browseTimer = 2.4;
+              c.mesh.rotation.y = Math.atan2(c.browseSpot.faceX - pos.x, c.browseSpot.faceZ - pos.z);
+            }
+          } else if (c.state === 'picking') {
+            c.browseTimer -= dt;
+            c.armR.rotation.x = -Math.PI * 0.45;
+            if (c.browseTimer <= 1.1 && !c.heldItem) {
+              const itemMesh = takeProductFromShelfNear(c.browseSpot.faceX, c.browseSpot.faceZ);
+              itemMesh.position.set(0, -0.26, 0.14);
+              c.armR.add(itemMesh);
+              c.heldItem = itemMesh;
+              c.itemName = itemMesh.userData.productName;
+              playTone(640, 'sine', 0.08, 0.08);
+            }
+            if (c.browseTimer <= 0) {
+              c.armR.rotation.x = -0.35;
+              c.state = 'walking_to_counter';
+            }
+          } else if (c.state === 'walking_to_counter') {
+            const queueOffset = customers.filter(o => o.state === 'waiting_pay').length * 1.25;
+            if (moveEntityTowards(c, -6.5 + queueOffset, 10.6, 1.95, dt)) {
+              c.state = 'waiting_pay';
+              c.mesh.rotation.y = Math.PI;
+              if (c.isAnomaly) {
+                showToast("⚠ ลูกค้ายิ้มกว้างผิดปกติยืนอยู่หน้าเคาน์เตอร์! กดปุ่มแดง!", true);
+              } else {
+                showToast(`🛒 ลูกค้าถือ [${c.itemName}] รอคิดเงิน! ยืนหน้าเคาน์เตอร์แล้วกด [สแกนสินค้า]`, true);
+              }
+            }
+          } else if (c.state === 'exiting') {
+            if (moveEntityTowards(c, 0, 22.0, 2.1, dt)) {
+              scene.remove(c.mesh);
+              customers.splice(i, 1);
+            }
+          }
+        }
+
+        eventCooldown -= dt;
+        if (eventCooldown <= 0) {
+          triggerRandomRuleEvent();
+          eventCooldown = 14 + Math.random() * 8;
+        }
+
+        if (state.powerOut) {
+          state.powerTimer += dt;
+          if (state.powerTimer > 15) {
+            triggerGameOver(1, "ปล่อยให้ร้านมืดเกิน 15 วินาทีโดยไม่ไปสับคัตเอาต์ในห้อง STORAGE");
+            return;
+          }
+        }
+
+        if (state.trashNeeded) {
+          state.trashTimer += dt;
+          if (state.trashTimer > 35) {
+            triggerGameOver(4, "ไม่ยอมนำถุงขยะไปทิ้งในลานจอดรถหลังร้านภายในเวลาที่กำหนด");
+            return;
+          }
+        }
+
+        if (state.carAnomalyActive) {
+          state.carAnomalyTimer += dt;
+          if (state.carAnomalyTimer > 22) {
+            state.carAnomalyActive = false;
+            carHeadlightL.intensity = 0;
+          }
+        }
+
+        if (state.knockingActive) {
+          state.knockingTimer += dt;
+          if (state.knockingTimer > 15) {
+            state.knockingActive = false;
+          }
+        }
+
+        if (state.faucetOn) {
+          state.faucetTimer += dt;
+          if (state.faucetTimer > 22) {
+            triggerGameOver(10, "ปล่อยให้น้ำในห้อง BATHROOM ไหลล้นโดยไม่ยอมเข้าไปปิดก๊อก");
+            return;
+          }
+        }
+
+        if (state.fallenItemActive) {
+          state.fallenTimer += dt;
+          if (state.fallenTimer > 25) {
+            triggerGameOver(11, "ละเลยสินค้าที่ตกอยู่บนพื้นระหว่างชั้นวางของนานเกินไป");
+            return;
+          }
+        }
+
+        if (state.phoneRinging) {
+          state.phoneTimer += dt;
+          if (state.phoneTimer > 12) state.phoneRinging = false;
+        }
+
+        if (state.bloodActive) {
+          state.bloodTimer += dt;
+          if (state.bloodTimer > 28) {
+            triggerGameOver(14, "ไม่ยอมหยิบไม้ม็อบจากห้อง STORAGE มาเช็ดรอยเลือดตรงระหว่างชั้นวางของ!");
+            return;
+          }
+        }
+
+        if (state.redLightActive) {
+          if (!state.meatPlacedFront) {
+            state.redLightTimer += dt;
+            if (state.redLightTimer > 30) {
+              triggerGameOver(15, "หมดเวลา 30 วินาที! ไม่นำลังเนื้อจากห้อง Storage มาวางหน้าร้าน อสูรกายทั้ง 3 ตัวจึงบุกเข้ามากินพวกคุณแทน!");
+              return;
+            }
+          } else {
+            state.monstersFeastingTimer -= dt;
+            monsters.forEach((m, idx) => {
+              const targetX = (idx - 1) * 0.95;
+              const targetZ = 17.6;
+              const dx = targetX - m.position.x;
+              const dz = targetZ - m.position.z;
+              const d = Math.hypot(dx, dz);
+              if (d > 0.2) {
+                m.position.x += (dx / d) * 2.4 * dt;
+                m.position.z += (dz / d) * 2.4 * dt;
+                m.rotation.y = Math.atan2(dx, dz);
+              } else {
+                m.rotation.x = 0.45 + Math.sin(now * 0.025 + idx) * 0.15;
+              }
+            });
+
+            if (state.monstersFeastingTimer <= 0) {
+              state.redLightActive = false;
+              state.meatPlacedFront = false;
+              placedFrontMeatCrate.visible = false;
+              monsters.forEach(m => { m.visible = false; m.rotation.x = 0; });
+              setStoreLightMode(state.powerOut ? 'off' : 'normal');
+              showToast("✔ อสูรกายทั้ง 3 ตัวกินเนื้อจนอิ่มและจากไปแล้ว ไฟในร้านกลับมาปกติ!", true);
+            }
+          }
+        }
+      }
+
+      // Local checks (Rule 6 Shadow, Rule 8 Car Proximity, Phone Ring Tone)
+      if (player.z < -19.5) {
+        if (!state.shadowActive && Math.random() < 0.025) {
+          state.shadowActive = true;
+          dumpsterShadow.visible = true;
+          showToast("👁 มีเงาร่างสูงยืนอยู่ข้างถังขยะ! ห้ามจ้องมอง รีบหันหนี!");
+        }
+        if (state.shadowActive) {
+          toShadowVec.set(dumpsterShadow.position.x - player.x, 0, dumpsterShadow.position.z - player.z).normalize();
+          lookDirVec.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+          if (toShadowVec.dot(lookDirVec) > 0.86) {
+            state.shadowLookTimer += dt;
+            if (state.shadowLookTimer > 3.0) {
+              triggerGameOver(6, "มีคนจ้องมองเงาร่างสูงข้างถังขยะนานเกิน 3 วินาที");
+              return;
+            }
+          } else {
+            state.shadowLookTimer = Math.max(0, state.shadowLookTimer - dt);
+          }
+        }
+      } else if (state.shadowActive) {
+        state.shadowActive = false;
+        dumpsterShadow.visible = false;
+      }
+
+      if (state.carAnomalyActive) {
+        carHeadlightL.intensity = 2.5 + Math.sin(now * 0.02) * 2.0;
+        if (Math.hypot(player.x + 5.8, player.z - 26.2) < 3.8) {
+          triggerGameOver(8, "มีคนเดินเข้าใกล้รถเก๋งสีแดงที่เปิดไฟกะพริบเองโดยไม่มีคนขับในลานจอด");
+          return;
+        }
+      }
+
+      if (state.phoneRinging && Math.floor(now * 0.004) % 2 === 0) {
+        playTone(740, 'sine', 0.06, 0.04);
+      }
+
+      // Network Sync Loop (15 Hz)
+      if (coop.connected) {
+        coop.syncTimer += dt;
+        if (coop.syncTimer >= 0.066) {
+          coop.syncTimer = 0;
+          sendCoopMessage({
+            type: 'player_move',
+            x: player.x,
+            y: player.y,
+            z: player.z,
+            yaw: player.yaw,
+            held: state.heldItem
+          });
+          if (coop.role === 'host') {
+            sendCoopMessage({
+              type: 'world_sync',
+              world: serializeWorldState()
+            });
+          }
+        }
+      }
+
+      uiSyncTimer += dt;
+      if (uiSyncTimer >= 0.1) {
+        uiSyncTimer = 0;
+        const hrs = Math.floor(state.timeMinutes / 60);
+        const mins = Math.floor(state.timeMinutes % 60);
+        const clockStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} AM`;
+        document.getElementById('clockDisplay').textContent = clockStr;
+        document.getElementById('miniClock').textContent = clockStr;
+        document.getElementById('cctvClock').textContent = clockStr;
+        if (state.cctvOpen) selectCam(state.camIndex);
+        updateHUDStatus();
+        updateInteractionPrompt();
+      }
+    }
+
+    function moveEntityTowards(npc, tx, tz, spd, dt) {
+      const dx = tx - npc.mesh.position.x;
+      const dz = tz - npc.mesh.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.16) {
+        npc.legL.rotation.x = 0;
+        npc.legR.rotation.x = 0;
+        return true;
+      }
+      npc.mesh.position.x += (dx / dist) * spd * dt;
+      npc.mesh.position.z += (dz / dist) * spd * dt;
+      npc.mesh.rotation.y = Math.atan2(dx, dz);
+
+      npc.walkCycle += dt * 9;
+      const swing = Math.sin(npc.walkCycle) * 0.55;
+      npc.legL.rotation.x = swing;
+      npc.legR.rotation.x = -swing;
+      npc.armL.rotation.x = -swing * 0.6;
+      if (!npc.heldItem) npc.armR.rotation.x = swing * 0.6;
+      return false;
+    }
+
+    // ================= RANDOMIZED RULE EVENT POOL =================
+    function triggerRandomRuleEvent() {
+      if (coop.role === 'guest') return;
+      const candidates = [];
+      if (!state.powerOut && !state.redLightActive) candidates.push('power_out');
+      if (!state.faucetOn) candidates.push('faucet');
+      if (!state.fallenItemActive) candidates.push('fallen');
+      if (!state.carAnomalyActive) candidates.push('car_lights');
+      if (!state.phoneRinging) candidates.push('phone');
+      if (!state.knockingActive) candidates.push('knocking');
+      if (!state.trashNeeded) candidates.push('trash');
+      if (!state.bloodActive) candidates.push('blood');
+      if (!state.redLightActive && !state.powerOut) candidates.push('red_light_monsters');
+
+      if (candidates.length === 0) return;
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+
+      switch (pick) {
+        case 'power_out':
+          state.powerOut = true;
+          state.powerTimer = 0;
+          setStoreLightMode('off');
+          playTone(130, 'sawtooth', 0.4, 0.2);
+          showToast("⚡ [กฎข้อ 1] ไฟดับ! รีบไปสับคัตเอาต์สีแดงในห้อง STORAGE ภายใน 15 วินาที!", true);
+          break;
+        case 'faucet':
+          state.faucetOn = true;
+          state.faucetTimer = 0;
+          playTone(320, 'sine', 0.3, 0.15);
+          showToast("🚰 [กฎข้อ 10] ได้ยินเสียงน้ำไหลแรงในห้อง BATHROOM รีบไปปิดก๊อก!", true);
+          break;
+        case 'fallen':
+          state.fallenItemActive = true;
+          state.fallenTimer = 0;
+          fallenItemMesh.visible = true;
+          playTone(210, 'triangle', 0.25, 0.18);
+          showToast("📦 [กฎข้อ 11] มีสินค้าตกหล่นลงพื้นระหว่างชั้นวางของ รีบไปเก็บขึ้นชั้น!", true);
+          break;
+        case 'car_lights':
+          state.carAnomalyActive = true;
+          state.carAnomalyTimer = 0;
+          showToast("🚗 [กฎข้อ 8] รถเก๋งสีแดงในลานจอดเปิดไฟกะพริบเอง! ห้ามเข้าใกล้ตัวรถ!", true);
+          break;
+        case 'phone':
+          state.phoneRinging = true;
+          state.phoneTimer = 0;
+          showToast("☎ [กฎข้อ 12] โทรศัพท์ดังขึ้นเอง! ห้ามกดรับสายเด็ดขาด!", true);
+          break;
+        case 'knocking':
+          state.knockingActive = true;
+          state.knockingTimer = 0;
+          playTone(95, 'sine', 0.35, 0.25);
+          showToast("🚪 [กฎข้อ 9] ก๊อก! ก๊อก! มีเสียงเคาะประตูกระจกหน้าร้าน ห้ามเปิดประตูเด็ดขาด!", true);
+          break;
+        case 'trash':
+          state.trashNeeded = true;
+          state.trashTimer = 0;
+          playTone(250, 'sine', 0.2, 0.15);
+          showToast("🗑 [กฎข้อ 4] ถึงเวลานำขยะไปทิ้ง! หยิบถุงขยะในห้อง STORAGE ไปทิ้งที่ลานจอดหลังร้าน", true);
+          break;
+        case 'blood': {
+          state.bloodActive = true;
+          state.bloodTimer = 0;
+          state.bloodSpotIdx = Math.floor(Math.random() * bloodSplatterSpots.length);
+          bloodSplatterMesh.position.copy(bloodSplatterSpots[state.bloodSpotIdx]);
+          bloodSplatterMesh.visible = true;
+          playTone(170, 'sawtooth', 0.3, 0.18);
+          showToast("🩸 [กฎข้อ 14] พบรอยเลือดตรงระหว่างชั้นวางของ! รีบหยิบไม้ม็อบในห้อง STORAGE มาเช็ด!", true);
+          break;
+        }
+        case 'red_light_monsters':
+          state.redLightActive = true;
+          state.redLightTimer = 0;
+          state.meatPlacedFront = false;
+          frontMeatDropMarker.visible = true;
+          setStoreLightMode('red');
+          playTone(110, 'sawtooth', 0.55, 0.25);
+          showToast("🚨 [กฎข้อ 15] ไฟเปลี่ยนเป็นสีแดง! คุณมีเวลา 30 วิ นำลังเนื้อจากห้อง STORAGE มาวางหน้าร้าน!", true);
+          break;
+      }
+    }
+
+    function updateHUDStatus() {
+      document.getElementById('servedCount').textContent = `${state.served} คน`;
+      const trashEl = document.getElementById('trashStatus');
+      if (state.trashNeeded) {
+        const rem = Math.max(0, Math.ceil(35 - state.trashTimer));
+        trashEl.textContent = `ต้องทิ้งด่วน (${rem}วิ)`;
+        trashEl.style.color = '#f87171';
+      } else {
+        trashEl.textContent = `ทิ้งแล้ว ${state.trashDoneCount} รอบ`;
+        trashEl.style.color = '#4ade80';
+      }
+
+      const doorEl = document.getElementById('backDoorStatus');
+      doorEl.textContent = state.backDoorOpen ? 'เปิดอยู่ ⚠' : 'ปิดสนิท';
+      doorEl.style.color = state.backDoorOpen ? '#f87171' : '#4ade80';
+
+      const utilEl = document.getElementById('utilityStatus');
+      if (state.redLightActive && !state.meatPlacedFront) {
+        const rem = Math.max(0, Math.ceil(30 - state.redLightTimer));
+        utilEl.textContent = `ไฟแดง! วางเนื้อใน ${rem}วิ`;
+        utilEl.style.color = '#ef4444';
+      } else if (state.powerOut) {
+        const rem = Math.max(0, Math.ceil(15 - state.powerTimer));
+        utilEl.textContent = `ไฟดับ! สับคัตเอาต์ (${rem}วิ)`;
+        utilEl.style.color = '#f87171';
+      } else if (state.bloodActive) {
+        const rem = Math.max(0, Math.ceil(28 - state.bloodTimer));
+        utilEl.textContent = `รอยเลือด! เช็ดใน ${rem}วิ`;
+        utilEl.style.color = '#fb7185';
+      } else if (state.faucetOn) {
+        utilEl.textContent = 'น้ำรั่วห้อง BATHROOM!';
+        utilEl.style.color = '#fbbf24';
+      } else if (state.fallenItemActive) {
+        utilEl.textContent = 'ของตกพื้นระหว่างชั้น';
+        utilEl.style.color = '#fbbf24';
+      } else {
+        utilEl.textContent = 'ปกติ';
+        utilEl.style.color = '#38bdf8';
+      }
+
+      const handRow = document.getElementById('handItemRow');
+      const handText = document.getElementById('handItemText');
+      if (state.heldItem) {
+        handRow.classList.remove('hidden');
+        const names = { trash: 'ถุงขยะดำ', mop: 'ไม้ม็อบ (Mop)', meat: 'ลังเนื้อสด (Meat)' };
+        handText.textContent = names[state.heldItem] || state.heldItem;
+      } else {
+        handRow.classList.add('hidden');
+      }
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
