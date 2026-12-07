@@ -371,7 +371,7 @@
         </div>
         <div class="rule-card">
           <strong>🏪 ผังจุดสำคัญในซูเปอร์มาร์เก็ตขยายใหญ่ (40×48m)</strong>
-          1. <b>โซนแคชเชียร์ (01–04):</b> ปุ่มแดงกดได้เฉพาะตอนอยู่แคชเชียร์เท่านั้น และมีลูกศรสีแดงชี้ทางสินค้าที่ลูกค้าต้องการ<br>
+          1. <b>โซนแคชเชียร์ (01–04):</b> ปุ่มแดงกดได้เฉพาะตอนอยู่แคชเชียร์เท่านั้น และเมื่อหยิบของมาให้ลูกค้าแล้วสามารถกด <b>[สแกนสินค้า]</b> ส่งมอบให้ได้เลยทันทีไม่ต้องกดยื่นแยก<br>
           2. <b>ห้อง STORAGE (ซ้ายหลัง):</b> คัตเอาต์ไฟ ถุงขยะดำ ไม้ม็อบ และลังเนื้อสด + ชั้นวางสต็อก<br>
           3. <b>ห้องพักพนักงาน (EMPLOYEE):</b> ล็อกเกอร์ โต๊ะพักผ่อน กาต้มน้ำ แก้ว และตู้เย็นมินิ<br>
           4. <b>ห้อง BATHROOM & SECURITY CCTV:</b> อ่างล้างหน้า ห้องส้วม และกล้อง CCTV
@@ -478,7 +478,7 @@
     const RULES_DATA = [
       { id: 1, title: "กฎใหม่ข้อที่ 1: ห้ามคิดเงินลูกค้าที่ห้อยป้าย NIGHT SHIFT", how: "หากลูกค้าสวมป้ายสีแดงเขียนว่า NIGHT SHIFT ให้กด [ปุ่มแดง] (เฉพาะตอนอยู่แคชเชียร์) ห้ามสแกนสินค้าเด็ดขาด" },
       { id: 2, title: "กฎใหม่ข้อที่ 2: ห้ามรับธนบัตรเปียกโชกบนเคาน์เตอร์", how: "หากเห็นน้ำหยดลงเคาน์เตอร์ตอนลูกค้าจะจ่ายเงิน ให้ปฏิเสธและกด [ปุ่มแดง] ทันที" },
-      { id: 3, title: "กฎใหม่ข้อที่ 3: ส่งสินค้าตามหมวดที่ลูกค้าขอให้ทันเวลา", how: "ลูกศรสีแดงจะชี้ทางไปหยิบสินค้าที่ชั้นตามป้ายหมวด แล้วกด [ใช้งาน] ส่งให้ที่แคชเชียร์" },
+      { id: 3, title: "กฎใหม่ข้อที่ 3: สแกนส่งสินค้าตามหมวดที่ลูกค้าขอให้ทันเวลา", how: "ลูกศรสีแดงจะชี้ทางไปหยิบสินค้าที่ชั้นตามป้ายหมวด แล้วกลับมาหน้าแคชเชียร์กด [สแกนสินค้า] ส่งมอบได้ทันที" },
       { id: 4, title: "กฎใหม่ข้อที่ 4: สกัดหัวขโมยก่อนถึงประตูอัตโนมัติ", how: "เมื่อหัวขโมยแอบหยิบของแล้ววิ่งหนีออกประตูหน้า ให้วิ่งไปดักและกด [ใช้งาน] ยึดของคืน" },
       { id: 5, title: "กฎใหม่ข้อที่ 5: ห้ามสบตาลูกค้าหรือร่างเงาที่ยืนนิ่งนานเกิน 3 วินาที", how: "หากลูกค้าหรือเงาปริศนายืนจ้องนิ่งๆ ให้รีบหันมุมกล้องหลบหรือเดินเลี่ยงทันที" },
       { id: 6, title: "กฎใหม่ข้อที่ 6: ปิดไฟโซนแคชเชียร์เมื่อได้ยินเสียงกระซิบเรียกชื่อ", how: "เมื่อมีเสียงกระซิบเรียกชื่อ ให้เดินไปกดสวิตช์ปิดไฟโซนแคชเชียร์ชั่วคราวจนกว่าเสียงจะเงียบ" },
@@ -1116,8 +1116,8 @@
       updateCoopHudBadge();
       if (window.innerWidth < 820) toggleLeftHud(true);
       showToast(coop.connectedCount > 0
-        ? `เริ่มกะ Co-op คืนที่ ${state.night} (${1 + coop.connectedCount}/4 คน) • ลูกค้าเข้าเรื่อยๆ และมีช่วงลูกค้าเข้าเยอะ!`
-        : `เริ่มกะ คืนที่ ${state.night} (00:00 AM) • ลูกค้าเข้าเรื่อยๆ และมีบางช่วงลูกค้าเข้าเยอะ • ปุ่มแดงกดได้เฉพาะตอนอยู่แคชเชียร์!`);
+        ? `เริ่มกะ Co-op คืนที่ ${state.night} (${1 + coop.connectedCount}/4 คน) • หยิบของให้ลูกค้าแล้วกดสแกนส่งได้เลย!`
+        : `เริ่มกะ คืนที่ ${state.night} (00:00 AM) • ปุ่มแดงกดได้เฉพาะหน้าเคาน์เตอร์ และถือของให้ลูกค้าแล้วกดสแกนส่งได้เลย!`);
     }
 
     function closeTutorialAndPlay() {
@@ -1954,12 +1954,15 @@
     const cashierXPositions = [-13.5, -10.2, -6.9, -3.6];
     const COUNTER_Z = 15.6;
 
+    // โซนหน้าเคาน์เตอร์แคชเชียร์ (กดปุ่มแดงได้เฉพาะตอนยืนในโซนนี้เท่านั้น)
+    const counterZone = { minX: -16.2, maxX: -1.2, minZ: 12.8, maxZ: 19.2 };
+
     function isPlayerAtCashierZone() {
       return (
-        player.x >= -16.2 &&
-        player.x <= -1.2 &&
-        player.z >= 12.8 &&
-        player.z <= 19.2
+        player.x >= counterZone.minX &&
+        player.x <= counterZone.maxX &&
+        player.z >= counterZone.minZ &&
+        player.z <= counterZone.maxZ
       );
     }
 
@@ -1967,11 +1970,11 @@
       const atCashier = isPlayerAtCashierZone();
       const redBtn = document.getElementById('redAlarmBtn');
       redBtn.disabled = !atCashier;
-      redBtn.textContent = atCashier ? '🚨 เตือนภัยแดง' : '🔒 ปุ่มแดง (แคชเชียร์)';
+      redBtn.textContent = atCashier ? '🚨 ปุ่มแดงเตือนภัย' : '🔒 ปุ่มแดง (หน้าเคาน์เตอร์)';
 
       const zoneEl = document.getElementById('cashierZoneHud');
       if (zoneEl) {
-        zoneEl.textContent = atCashier ? 'อยู่ในแคชเชียร์ (กดปุ่มแดงได้)' : 'อยู่นอกโซน (ปุ่มแดงล็อก)';
+        zoneEl.textContent = atCashier ? 'อยู่หน้าเคาน์เตอร์ (กดปุ่มแดงได้)' : 'อยู่นอกโซน (ปุ่มแดงล็อก)';
         zoneEl.style.color = atCashier ? '#f87171' : '#94a3b8';
       }
     }
@@ -3117,13 +3120,13 @@
       customers.push(npc);
 
       if (isNightShiftBadge) {
-        showToast("⚠ [กฎใหม่ข้อ 1] ลูกค้าห้อยป้าย NIGHT SHIFT เข้ามา! ห้ามสแกน ให้กด [ปุ่มแดง] ที่แคชเชียร์", true);
+        showToast("⚠ [กฎใหม่ข้อ 1] ลูกค้าห้อยป้าย NIGHT SHIFT เข้ามา! ห้ามสแกน ให้กด [ปุ่มแดง] หน้าเคาน์เตอร์", true);
       } else if (hasWetBill) {
-        showToast("💧 [กฎใหม่ข้อ 2] ลูกค้าถือธนบัตรเปียกโชกเข้ามา! ห้ามรับเงิน ให้กด [ปุ่มแดง] ที่แคชเชียร์", true);
+        showToast("💧 [กฎใหม่ข้อ 2] ลูกค้าถือธนบัตรเปียกโชกเข้ามา! ห้ามรับเงิน ให้กด [ปุ่มแดง] หน้าเคาน์เตอร์", true);
       } else if (isThief) {
         showToast("🕵 [กฎใหม่ข้อ 4] มีหัวขโมยแอบเข้ามาในร้าน! คอยสกัดก่อนวิ่งออกประตูหน้า", true);
       } else if (wantsProduct) {
-        showToast(`🎯 [กฎใหม่ข้อ 3] ลูกค้าขอ [${npc.wantedProductName}] ที่ช่อง 0${npc.laneNumber}! ลูกศรสีแดงกำลังชี้ทางไปหยิบของ`, true);
+        showToast(`🎯 [กฎใหม่ข้อ 3] ลูกค้าขอ [${npc.wantedProductName}] ที่ช่อง 0${npc.laneNumber}! หยิบของมาแล้วกด [สแกนสินค้า] ส่งได้เลย`, true);
       }
     }
 
@@ -3327,7 +3330,7 @@
 
       if (!isPlayerAtCashierZone()) {
         playTone(210, 'sawtooth', 0.14, 0.16);
-        showToast("🔒 ปุ่มแดงกดได้เฉพาะตอนอยู่ในโซนแคชเชียร์ (ช่อง 01–04) เท่านั้น!");
+        showToast("🔒 ปุ่มแดงกดได้เฉพาะตอนอยู่ด้านหน้าเคาน์เตอร์แคชเชียร์ (ช่อง 01–04) เท่านั้น!");
         return;
       }
 
@@ -3363,11 +3366,11 @@
       if (nearest.isThief) {
         showToast("💬 คนท่าทางลับๆ ล่อๆ ไม่ยอมตอบและรีบแอบซ่อนสินค้า! รีบดักจับก่อนวิ่งออกประตูหน้า!");
       } else if (nearest.isNightShiftBadge) {
-        showToast("💬 ลูกค้าห้อยป้าย NIGHT SHIFT ส่งเสียงแปลกๆ! เดินไปโซนแคชเชียร์แล้วกด [ปุ่มแดง] ห้ามสแกน!");
+        showToast("💬 ลูกค้าห้อยป้าย NIGHT SHIFT ส่งเสียงแปลกๆ! เดินไปหน้าเคาน์เตอร์แล้วกด [ปุ่มแดง] ห้ามสแกน!");
       } else if (nearest.hasWetBill) {
-        showToast("💬 ลูกค้ายื่นธนบัตรเปียกโชกน้ำหยด! เดินไปโซนแคชเชียร์แล้วกด [ปุ่มแดง] ปฏิเสธทันที!");
+        showToast("💬 ลูกค้ายื่นธนบัตรเปียกโชกน้ำหยด! เดินไปหน้าเคาน์เตอร์แล้วกด [ปุ่มแดง] ปฏิเสธทันที!");
       } else if (nearest.wantsProduct) {
-        showToast(`💬 ลูกค้าที่ช่อง 0${nearest.laneNumber} ขอ [${nearest.wantedProductName}] — เดินตามลูกศรสีแดงไปหยิบของแล้วกด [ใช้งาน] ส่งให้`);
+        showToast(`💬 ลูกค้าที่ช่อง 0${nearest.laneNumber} ขอ [${nearest.wantedProductName}] — หยิบของมาแล้วกด [สแกนสินค้า] ส่งให้ได้เลย!`);
       } else if (nearest.state === 'waiting_pay') {
         showToast(`💬 ลูกค้าที่ช่อง 0${nearest.laneNumber} จะจ่ายเงิน [${nearest.itemName}] เดินหน้าเคาน์เตอร์แล้วกด [สแกนสินค้า] ได้เลย!`);
       } else {
@@ -3376,17 +3379,37 @@
     }
 
     function isPlayerAtCounter() {
-      return (player.x >= -15.8 && player.x <= -1.2 && player.z >= 13.0 && player.z <= 18.6);
+      return isPlayerAtCashierZone();
     }
 
     function triggerScanProduct() {
       if (!state.running || state.paused || state.gameOver) return;
       initAudio();
 
-      const waiting = customers.find(c => c.state === 'waiting_pay');
-      if (!isPlayerAtCounter() && !waiting) {
+      const atCounter = isPlayerAtCounter();
+      const waitingPay = customers.find(c => c.state === 'waiting_pay');
+      const waitingProduct = customers.find(c => c.wantsProduct && c.state !== 'exiting');
+
+      // กรณีถือสินค้ามาให้ลูกค้าที่ขอของ: สามารถกดสแกนให้ได้เลยทันที (ไม่ต้องกดยื่นแยก)
+      if (state.heldItem === 'product' && waitingProduct) {
+        if (!atCounter && Math.hypot(player.x - waitingProduct.mesh.position.x, player.z - waitingProduct.mesh.position.z) > 3.8) {
+          playTone(220, 'sawtooth', 0.12, 0.15);
+          showToast(`🚶 เดินกลับมาหน้าเคาน์เตอร์ช่อง 0${waitingProduct.laneNumber} แล้วกด [สแกนสินค้า] ส่งมอบให้ลูกค้าได้เลย!`);
+          return;
+        }
+        setHeldItem(null);
+        if (coop.role === 'guest' && isAnyCoopConnected()) {
+          playScanBeep();
+          sendCoopMessage({ type: 'action', actionId: 'scan_product' });
+          return;
+        }
+        executeActionById('scan_product', false);
+        return;
+      }
+
+      if (!atCounter && !waitingPay) {
         playTone(220, 'sawtooth', 0.12, 0.15);
-        showToast("🔒 เดินไปหน้าเคาน์เตอร์แคชเชียร์ (ช่อง 01–04) หรือรอลูกค้าเดินมาต่อคิวคิดเงินก่อนจึงจะสแกนได้!");
+        showToast("🔒 เดินไปหน้าเคาน์เตอร์แคชเชียร์ (ช่อง 01–04) หรือถือสินค้าที่ลูกค้าขอมาเพื่อสแกน!");
         return;
       }
 
@@ -3401,7 +3424,7 @@
 
     // ================= INTERACTION =================
     const interactables = [
-      { id: 'pos', label: 'กด [ใช้งาน] หรือ [สแกนสินค้า] คิดเงินลูกค้า (POS 01–04)', pos: new THREE.Vector3(-8.5, 1.25, COUNTER_Z), radius: 7.2 },
+      { id: 'pos', label: 'กด [สแกนสินค้า] หรือ [ใช้งาน] คิดเงินลูกค้า (POS 01–04)', pos: new THREE.Vector3(-8.5, 1.25, COUNTER_Z), radius: 7.2 },
       { id: 'cashier_switch', label: 'กด [ใช้งาน] สวิตช์ปิดไฟโซนแคชเชียร์ (รับมือเสียงกระซิบ)', pos: new THREE.Vector3(-1.6, 1.15, COUNTER_Z), radius: 2.6 },
       { id: 'cctv', label: 'กด [ใช้งาน] ดูกล้องวงจรปิดสด (CASHIER CCTV)', pos: new THREE.Vector3(-12.8, 1.36, COUNTER_Z), radius: 2.6 },
       { id: 'phone', label: 'กด [ใช้งาน] รับโทรศัพท์ร้าน', pos: new THREE.Vector3(-10.5, 1.12, COUNTER_Z), radius: 2.5 },
@@ -3454,7 +3477,7 @@
           found = { id: 'catch_thief', label: '🚨 กด [ใช้งาน] สกัดจับหัวขโมยก่อนถึงประตูหน้าร้าน!' };
         } else if (nearCust.wantsProduct) {
           if (state.heldItem === 'product') {
-            found = { id: 'deliver_product', label: `🎁 กด [ใช้งาน] ส่งมอบ [${nearCust.wantedProductName}] ที่ช่อง 0${nearCust.laneNumber}!` };
+            found = { id: 'deliver_product', label: `📷 กด [สแกนสินค้า] หรือ [ใช้งาน] สแกนส่งมอบ [${nearCust.wantedProductName}] ได้ทันที!` };
           } else {
             found = { id: 'ask_info', label: `🎯 ลูกค้าขอ [${nearCust.wantedProductName}] — เดินตามลูกศรสีแดงไปหยิบของบนชั้น` };
           }
@@ -3465,7 +3488,7 @@
         const nearShelf = getNearestShelfForPickup();
         const hasRequester = customers.some(c => c.wantsProduct && c.state !== 'exiting');
         if (nearShelf && hasRequester) {
-          found = { id: 'take_shelf_item', label: '🛒 กด [ใช้งาน] หยิบสินค้าจากชั้น แล้วตามลูกศรสีแดงกลับไปส่งลูกค้า' };
+          found = { id: 'take_shelf_item', label: '🛒 กด [ใช้งาน] หยิบสินค้าจากชั้น แล้วกลับมากด [สแกนสินค้า] ส่งลูกค้าได้เลย' };
         }
       }
 
@@ -3500,14 +3523,18 @@
       }
 
       const atCounter = isPlayerAtCounter();
-      const waitingCustomer = customers.find(c => c.state === 'waiting_pay');
+      const waitingPay = customers.find(c => c.state === 'waiting_pay');
+      const waitingProduct = customers.find(c => c.wantsProduct && c.state !== 'exiting');
+      const canInstantScanDeliver = (state.heldItem === 'product' && !!waitingProduct && (atCounter || Math.hypot(player.x - waitingProduct.mesh.position.x, player.z - waitingProduct.mesh.position.z) <= 3.8));
       const scanBtn = document.getElementById('scanBtn');
 
-      scanBtn.classList.toggle('at-counter', atCounter && !waitingCustomer);
-      scanBtn.classList.toggle('ready', !!waitingCustomer);
+      scanBtn.classList.toggle('at-counter', atCounter && !waitingPay && !canInstantScanDeliver);
+      scanBtn.classList.toggle('ready', !!waitingPay || canInstantScanDeliver);
 
-      if (waitingCustomer) {
-        scanBtn.textContent = `📷 สแกน: ${waitingCustomer.itemName.split(' ')[0]}`;
+      if (canInstantScanDeliver) {
+        scanBtn.textContent = `📷 สแกนส่ง: ${waitingProduct.wantedProductName.split(' ')[0]}`;
+      } else if (waitingPay) {
+        scanBtn.textContent = `📷 สแกน: ${waitingPay.itemName.split(' ')[0]}`;
       } else if (!atCounter) {
         scanBtn.textContent = '📷 สแกน (ช่อง 01-04)';
       } else {
@@ -3530,13 +3557,13 @@
       }
       if (id === 'ask_info') {
         const reqCust = customers.find(c => c.wantsProduct && c.state !== 'exiting');
-        showToast(`🎯 ลูกค้าที่แคชเชียร์ 0${reqCust ? reqCust.laneNumber : 1} ขอ [${reqCust ? reqCust.wantedProductName : 'สินค้า'}] เดินตามลูกศรสีแดงไปหยิบได้เลย`);
+        showToast(`🎯 ลูกค้าที่แคชเชียร์ 0${reqCust ? reqCust.laneNumber : 1} ขอ [${reqCust ? reqCust.wantedProductName : 'สินค้า'}] หยิบของแล้วกด [สแกนสินค้า] ส่งได้เลย!`);
         return;
       }
       if (id === 'take_shelf_item') {
         setHeldItem('product');
         playTone(540, 'sine', 0.14, 0.15);
-        showToast("🛒 หยิบสินค้าจากชั้นแล้ว! เดินตามลูกศรสีแดงกลับไปส่งให้ลูกค้าที่แคชเชียร์แล้วกด [ใช้งาน]");
+        showToast("🛒 หยิบสินค้าจากชั้นแล้ว! เดินกลับมาหน้าแคชเชียร์แล้วกด [สแกนสินค้า] ส่งมอบให้ลูกค้าได้ทันที!");
         return;
       }
       if (id === 'trash') {
@@ -3617,16 +3644,29 @@
           if (!fromGuest) setHeldItem(null);
           if (reqCust) {
             reqCust.wantsProduct = false;
-            reqCust.state = 'walking_to_counter';
-            assignCustomerToAvailableLane(reqCust, reqCust.assignedLaneIdx);
+            reqCust.state = 'exiting';
             state.served++;
-            playTone(620, 'sine', 0.2, 0.18);
-            showToast(`🎁 ส่งมอบสินค้าให้ลูกค้าที่ช่อง 0${reqCust.laneNumber} เรียบร้อย! (บริการแล้ว ${state.served} คน)`, true);
+            playScanBeep();
+            showToast(`📷 สแกนและส่งมอบ [${reqCust.wantedProductName}] ให้ลูกค้าที่ช่อง 0${reqCust.laneNumber} สำเร็จทันที! (บริการแล้ว ${state.served} คน)`, true);
           }
           break;
         }
         case 'pos':
         case 'scan_product': {
+          // 1) ถ้ามีลูกค้าขอสินค้าและผู้เล่นถือของมาแล้ว ให้สแกนส่งมอบให้ลูกค้าได้ทันทีไม่ต้องกดยื่นแยก
+          const reqCust = customers.find(c => c.wantsProduct && c.state !== 'exiting');
+          if (reqCust && (state.heldItem === 'product' || fromGuest)) {
+            if (!fromGuest) setHeldItem(null);
+            reqCust.wantsProduct = false;
+            reqCust.state = 'exiting';
+            state.served++;
+            playScanBeep();
+            showToast(`📷 สแกนสินค้า [${reqCust.wantedProductName}] ส่งมอบให้ลูกค้าที่ช่อง 0${reqCust.laneNumber} ทันที! (บริการแล้ว ${state.served} คน)`, true);
+            restockShelvesIfLow();
+            break;
+          }
+
+          // 2) สแกนสินค้าคิดเงินลูกค้าปกติที่ต่อคิวหน้าเคาน์เตอร์
           const waiting = customers.find(c => c.state === 'waiting_pay');
           if (!waiting) {
             if (!fromGuest) {
@@ -3636,11 +3676,11 @@
             return;
           }
           if (waiting.isNightShiftBadge) {
-            triggerGameOver(1, "มีคนกดสแกนสินค้าให้ลูกค้าที่ห้อยป้าย NIGHT SHIFT! ต้องกด [ปุ่มแดง] ตอนอยู่แคชเชียร์เท่านั้น");
+            triggerGameOver(1, "มีคนกดสแกนสินค้าให้ลูกค้าที่ห้อยป้าย NIGHT SHIFT! ต้องกด [ปุ่มแดง] ตอนอยู่หน้าเคาน์เตอร์เท่านั้น");
             return;
           }
           if (waiting.hasWetBill) {
-            triggerGameOver(2, "มีคนรับธนบัตรเปียกโชกจากลูกค้าบนเคาน์เตอร์! ต้องกด [ปุ่มแดง] ตอนอยู่แคชเชียร์เพื่อปฏิเสธ");
+            triggerGameOver(2, "มีคนรับธนบัตรเปียกโชกจากลูกค้าบนเคาน์เตอร์! ต้องกด [ปุ่มแดง] ตอนอยู่หน้าเคาน์เตอร์เพื่อปฏิเสธ");
             return;
           }
           playScanBeep();
@@ -3652,16 +3692,16 @@
         }
         case 'alarm': {
           if (!fromGuest && !isPlayerAtCashierZone()) {
-            showToast("🔒 ปุ่มแดงกดได้เฉพาะตอนอยู่ในโซนแคชเชียร์เท่านั้น!");
+            showToast("🔒 ปุ่มแดงกดได้เฉพาะตอนอยู่ด้านหน้าเคาน์เตอร์แคชเชียร์เท่านั้น!");
             return;
           }
           playTone(620, 'square', 0.35, 0.2);
           const badCust = customers.find(c => (c.isNightShiftBadge || c.hasWetBill) && c.state !== 'exiting');
           if (badCust) {
             badCust.state = 'exiting';
-            showToast("🚨 กดปุ่มเตือนภัยแดงที่แคชเชียร์สำเร็จ! ลูกค้าต้องสงสัยถูกไล่ออกไปจากร้านแล้ว", true);
+            showToast("🚨 กดปุ่มแดงหน้าเคาน์เตอร์สำเร็จ! ลูกค้าต้องสงสัยถูกไล่ออกไปจากร้านแล้ว", true);
           } else if (!fromGuest) {
-            showToast("🚨 กดปุ่มเตือนภัยแดงที่แคชเชียร์แล้ว (ขณะนี้ไม่มีลูกค้า NIGHT SHIFT หรือธนบัตรเปียก)");
+            showToast("🚨 กดปุ่มแดงหน้าเคาน์เตอร์แล้ว (ขณะนี้ไม่มีลูกค้า NIGHT SHIFT หรือธนบัตรเปียก)");
           }
           break;
         }
@@ -4049,7 +4089,7 @@
               if (moveEntityTowards(c, c.targetLaneX, COUNTER_Z - 1.5, 1.9, dt)) {
                 c.state = 'waiting_product';
                 c.mesh.rotation.y = 0;
-                showToast(`🎯 ลูกค้าขอ [${c.wantedProductName}] ยืนรอที่ช่อง 0${c.laneNumber}! ลูกศรสีแดงชี้ทางไปหยิบของแล้ว`, true);
+                showToast(`🎯 ลูกค้าขอ [${c.wantedProductName}] ยืนรอที่ช่อง 0${c.laneNumber}! หยิบของมาแล้วกด [สแกนสินค้า] ส่งได้เลย`, true);
               }
             } else if (moveEntityTowards(c, 0, STORE_HALF_D - 3.0, c.isThief ? 1.3 : 2.05, dt)) {
               if (c.isThief) {
@@ -4121,9 +4161,9 @@
               c.isStaring = false;
               c.stareTimer = 0;
               if (c.isNightShiftBadge) {
-                showToast(`⚠ ลูกค้าห้อยป้าย NIGHT SHIFT ยืนอยู่หน้าช่องแคชเชียร์ 0${c.laneNumber}! เดินเข้าโซนแคชเชียร์แล้วกด [ปุ่มแดง]!`, true);
+                showToast(`⚠ ลูกค้าห้อยป้าย NIGHT SHIFT ยืนอยู่หน้าช่องแคชเชียร์ 0${c.laneNumber}! เดินมาหน้าเคาน์เตอร์แล้วกด [ปุ่มแดง]!`, true);
               } else if (c.hasWetBill) {
-                showToast(`💧 ลูกค่ายื่นธนบัตรเปียกโชกที่ช่องแคชเชียร์ 0${c.laneNumber}! เดินเข้าโซนแคชเชียร์แล้วกด [ปุ่มแดง]!`, true);
+                showToast(`💧 ลูกค่ายื่นธนบัตรเปียกโชกที่ช่องแคชเชียร์ 0${c.laneNumber}! เดินมาหน้าเคาน์เตอร์แล้วกด [ปุ่มแดง]!`, true);
               } else {
                 showToast(`🛒 ลูกค้าถือ [${c.itemName}] รอคิดเงินที่ช่อง 0${c.laneNumber}! กด [สแกนสินค้า] ได้เลย`, true);
               }
@@ -4365,28 +4405,26 @@
       const dx = tx - npc.mesh.position.x;
       const dz = tz - npc.mesh.position.z;
       const dist = Math.hypot(dx, dz);
-      if (dist < 0.16) {
+      if (dist < 0.18) {
         npc.legL.rotation.x = 0;
         npc.legR.rotation.x = 0;
         return true;
       }
-      npc.mesh.position.x += (dx / dist) * spd * dt;
-      npc.mesh.position.z += (dz / dist) * spd * dt;
+      const step = Math.min(dist, spd * dt);
+      npc.mesh.position.x += (dx / dist) * step;
+      npc.mesh.position.z += (dz / dist) * step;
       npc.mesh.rotation.y = Math.atan2(dx, dz);
 
-      npc.walkCycle += dt * (spd * 2.1);
-      const swing = Math.sin(npc.walkCycle) * 0.55;
+      npc.walkCycle += dt * 9.5;
+      const swing = Math.sin(npc.walkCycle) * 0.5;
       npc.legL.rotation.x = swing;
       npc.legR.rotation.x = -swing;
-      npc.armL.rotation.x = -swing * 0.6;
-      if (!npc.heldItem) npc.armR.rotation.x = swing * 0.6;
+      npc.armL.rotation.x = -swing * 0.55;
+      if (!npc.heldItem) npc.armR.rotation.x = swing * 0.55;
       return false;
     }
 
-    // ================= ACTIVATE SPECIFIC DRAWN RULE (15 NON-REPEATING RULES) =================
     function activateDrawnRule(ruleKey) {
-      if (coop.role === 'guest') return;
-
       switch (ruleKey) {
         case 'rule_1_night_badge':
           spawnCustomer('night_badge');
@@ -4403,142 +4441,134 @@
         case 'rule_5_stare_shadow':
           state.shadowActive = true;
           dumpsterShadow.visible = true;
-          playTone(150, 'sine', 0.3, 0.16);
-          showToast("👁 [กฎใหม่ข้อ 5] ร่างเงาปรากฏตัวใกล้ถังขยะหลังร้าน! ห้ามสบตา/จ้องนิ่งเกิน 3 วินาที", true);
+          playTone(135, 'sawtooth', 0.4, 0.16);
+          showToast("👁 [กฎใหม่ข้อ 5] เงาปริศนาปรากฏตัว! ห้ามจ้องมองลูกค้าหรือเงาที่ยืนนิ่งนานเกิน 3 วินาที!", true);
           break;
         case 'rule_6_whisper':
           state.whisperActive = true;
           state.whisperTimer = 0;
-          state.cashierLightsOff = false;
-          cashierSwitchLightInd.material.color.setHex(0x38bdf8);
-          playTone(410, 'sine', 0.35, 0.14);
-          showToast("🕯 [กฎใหม่ข้อ 6] ได้ยินเสียงกระซิบเรียกชื่อ! รีบไปกดสวิตช์ปิดไฟโซนแคชเชียร์", true);
+          playTone(190, 'sine', 0.5, 0.16);
+          showToast("👂 [กฎใหม่ข้อ 6] ได้ยินเสียงกระซิบเรียกชื่อคุณ! รีบไปกดสวิตช์ปิดไฟโซนแคชเชียร์ชั่วคราวทันที!", true);
           break;
         case 'rule_7_power_out':
-          if (!state.redLightActive) {
-            state.powerOut = true;
-            state.powerTimer = 0;
-            setStoreLightMode('off');
-            playTone(130, 'sawtooth', 0.3, 0.2);
-            showToast("⚡ [กฎใหม่ข้อ 7] ไฟในร้านดับสนิท! รีบไปที่ห้อง STORAGE แล้วสับคัตเอาต์ขึ้นภายใน 15 วินาที", true);
-          } else {
-            spawnNormalCustomer(false);
-          }
+          state.powerOut = true;
+          state.powerTimer = 0;
+          if (!state.redLightActive) setStoreLightMode('off');
+          playTone(140, 'sawtooth', 0.4, 0.18);
+          showToast("⚡ [กฎใหม่ข้อ 7] ไฟดับทั้งร้าน! รีบวิ่งไปที่ห้อง STORAGE แล้วสับคัตเอาต์ไฟขึ้นทันที!", true);
           break;
-        case 'rule_8_cctv_anomaly':
+        case 'rule_8_cctv_anomaly': {
           state.cctvAnomalyActive = true;
           state.cctvAnomalyTimer = 0;
           state.cctvAnomalyCam = Math.floor(Math.random() * 4);
-          const types = ['offline', 'shadow', 'smile'];
+          const types = ['offline', 'shadow', 'red_smile'];
           state.cctvAnomalyType = types[Math.floor(Math.random() * types.length)];
           updateCctvAlertUI();
-          playTone(520, 'square', 0.25, 0.16);
-          showToast(`📹 [กฎใหม่ข้อ 8] กล้อง CAM 0${state.cctvAnomalyCam + 1} ผิดปกติ! เปิดกล้องแล้วกด REFRESH ภายใน 40 วินาที`, true);
+          playTone(300, 'square', 0.3, 0.16);
+          showToast(`📹 [กฎใหม่ข้อ 8] กล้อง CAM 0${state.cctvAnomalyCam + 1} ผิดปกติ! เปิดกล้องและกด REFRESH ใน 40 วินาที!`, true);
           break;
+        }
         case 'rule_9_phone':
           state.phoneRinging = true;
           state.phoneTimer = 0;
-          playTone(760, 'sine', 0.3, 0.15);
-          showToast("☎ [กฎใหม่ข้อ 9] โทรศัพท์บนเคาน์เตอร์ดังขึ้นเอง! ห้ามกดรับสายเด็ดขาด", true);
+          showToast("☎ [กฎใหม่ข้อ 9] โทรศัพท์บนเคาน์เตอร์ดังขึ้นเอง! ห้ามกดรับสายเด็ดขาด!", true);
           break;
         case 'rule_10_faucet':
           state.faucetOn = true;
           state.faucetTimer = 0;
-          playTone(460, 'sine', 0.22, 0.14);
-          showToast("🚿 [กฎใหม่ข้อ 10] ได้ยินเสียงน้ำไหลในห้อง BATHROOM! เข้าไปปิดวาล์วก๊อกน้ำอ่างล้างหน้า", true);
+          playTone(480, 'sine', 0.3, 0.12);
+          showToast("🚰 [กฎใหม่ข้อ 10] ได้ยินเสียงน้ำไหลแรงในห้อง BATHROOM! รีบเข้าไปปิดวาล์วก๊อกน้ำด่วน!", true);
           break;
         case 'rule_11_fallen_item':
           state.fallenItemActive = true;
           state.fallenTimer = 0;
           fallenItemMesh.visible = true;
-          playTone(390, 'triangle', 0.18, 0.14);
-          showToast("📦 [กฎใหม่ข้อ 11] มีสินค้าตกหล่นบนพื้นระหว่างชั้นวางของ! ไปเก็บขึ้นชั้นวางให้เรียบร้อย", true);
+          showToast("📦 [กฎใหม่ข้อ 11] มีสินค้าตกหล่นบนพื้นระหว่างชั้นวางของ! รีบไปกดเก็บขึ้นชั้น", true);
           break;
         case 'rule_12_red_light_meat':
           state.redLightActive = true;
           state.redLightTimer = 0;
           state.meatPlacedFront = false;
-          placedFrontMeatCrate.visible = false;
           frontMeatDropMarker.visible = true;
+          placedFrontMeatCrate.visible = false;
           setStoreLightMode('red');
-          playTone(140, 'sawtooth', 0.55, 0.24);
-          showToast("🚨 [กฎใหม่ข้อ 12] ไฟแดงฉาน! หยิบลังเนื้อในห้อง STORAGE ไปวางจุดสีแดงหน้าร้านภายใน 30 วินาที!", true);
+          playTone(110, 'sawtooth', 0.65, 0.24);
+          showToast("🚨 [กฎใหม่ข้อ 12] ไฟแดงฉาน! หยิบลังเนื้อจาก STORAGE ไปวางหน้าร้านภายใน 30 วิ ก่อนอสูร 3 ตัวจะบุก!", true);
           break;
         case 'rule_13_trash':
-          if (!state.trashNeeded) {
-            state.trashNeeded = true;
-            state.trashTimer = 0;
-            playTone(310, 'triangle', 0.2, 0.16);
-            showToast("🗑 [กฎใหม่ข้อ 13] ถึงรอบทิ้งขยะ! หยิบถุงขยะดำไปทิ้งถัง 1100 ลิตรลานหลังร้านแล้วปิดประตูหลังร้าน", true);
-          } else {
-            spawnNormalCustomer(false);
-          }
+          state.trashNeeded = true;
+          state.trashTimer = 0;
+          showToast("🗑 [กฎใหม่ข้อ 13] ถึงรอบทิ้งขยะ! หยิบถุงขยะดำจาก STORAGE ไปทิ้งถัง 1100 ลิตรลานหลังร้านแล้วปิดประตู!", true);
           break;
         case 'rule_14_blood':
           state.bloodActive = true;
           state.bloodTimer = 0;
-          state.bloodSpotIdx = (state.bloodSpotIdx + 1) % bloodSplatterSpots.length;
+          state.bloodSpotIdx = Math.floor(Math.random() * bloodSplatterSpots.length);
           bloodSplatterMesh.position.copy(bloodSplatterSpots[state.bloodSpotIdx]);
           bloodSplatterMesh.visible = true;
-          playTone(220, 'sawtooth', 0.25, 0.16);
-          showToast("🩸 [กฎใหม่ข้อ 14] พบคราบสีแดงบนพื้นระหว่างชั้นวางของ! หยิบไม้ม็อบใน STORAGE มาเช็ดด่วน", true);
+          playTone(165, 'sawtooth', 0.35, 0.18);
+          showToast("🩸 [กฎใหม่ข้อ 14] พบคราบสีแดงบนพื้นระหว่างชั้น! ไปหยิบไม้ม็อบใน STORAGE มาเช็ดด่วน!", true);
           break;
         case 'rule_15_car_knock':
           if (Math.random() < 0.5) {
             state.carAnomalyActive = true;
             state.carAnomalyTimer = 0;
-            playTone(280, 'sawtooth', 0.25, 0.16);
-            showToast("🚗 [กฎใหม่ข้อ 15] รถเก๋งสีแดงในลานจอดหน้าเปิดไฟเอง! ห้ามเดินเข้าใกล้รถคันนั้น", true);
+            showToast("🚗 [กฎใหม่ข้อ 15] รถเก๋งสีแดงหน้าลานจอดเปิดไฟกะพริบเอง! ห้ามเดินเข้าใกล้เด็ดขาด!", true);
           } else {
             state.knockingActive = true;
             state.knockingTimer = 0;
-            playTone(190, 'square', 0.25, 0.18);
-            showToast("🚪 [กฎใหม่ข้อ 15] มีเสียงเคาะประตูกระจกดังขึ้น! ห้ามเปิดประตูกระจกเด็ดขาด", true);
+            playTone(90, 'square', 0.25, 0.2);
+            showToast("🚪 [กฎใหม่ข้อ 15] มีเสียงเคาะประตูกระจกหน้าร้านรัวๆ! ห้ามเดินไปเปิดประตูเด็ดขาด!", true);
           }
           break;
       }
-      updateWallStatusMonitor();
     }
 
     function updateHUDStatus() {
-      document.getElementById('nextRuleCountdown').textContent = `${Math.max(0, state.ruleIntervalTimer).toFixed(1)} วินาที`;
       document.getElementById('servedCount').textContent = `${state.served} คน`;
+      document.getElementById('nextRuleCountdown').textContent = `${Math.max(0, state.ruleIntervalTimer).toFixed(1)} วินาที`;
 
       const trashEl = document.getElementById('trashStatus');
-      if (state.heldItem === 'trash') {
-        trashEl.textContent = 'กำลังถือถุงขยะ (นำไปทิ้งถังลานหลังร้าน)';
-        trashEl.style.color = '#38bdf8';
-      } else if (state.trashNeeded) {
-        trashEl.textContent = `ยังไม่ทิ้ง! เหลือ ${Math.max(0, Math.ceil(35 - state.trashTimer))} วิ`;
+      if (state.trashNeeded) {
+        trashEl.textContent = `ต้องทิ้งด่วน! (${Math.max(0, Math.ceil(35 - state.trashTimer))} วิ)`;
         trashEl.style.color = '#f87171';
       } else {
-        trashEl.textContent = `เรียบร้อย (${state.trashDoneCount} รอบ)`;
+        trashEl.textContent = `เรียบร้อย (${state.trashDoneCount})`;
         trashEl.style.color = '#4ade80';
       }
 
       const doorEl = document.getElementById('backDoorStatus');
-      doorEl.textContent = state.backDoorOpen ? 'เปิดอยู่ (ควรปิด)' : 'ปิดสนิท';
-      doorEl.style.color = state.backDoorOpen ? '#fbbf24' : '#4ade80';
+      doorEl.textContent = state.backDoorOpen ? 'เปิดอยู่! (รีบปิด)' : 'ปิดสนิท';
+      doorEl.style.color = state.backDoorOpen ? '#f87171' : '#4ade80';
 
       const utilEl = document.getElementById('utilityStatus');
-      if (state.redLightActive && !state.meatPlacedFront) {
-        utilEl.textContent = `🚨 ไฟแดง! วางเนื้อใน ${Math.max(0, Math.ceil(30 - state.redLightTimer))} วิ`;
+      if (state.redLightActive) {
+        utilEl.textContent = state.meatPlacedFront ? 'อสูรกายกำลังกินเนื้อ' : `ไฟแดง! วางลังเนื้อ (${Math.max(0, Math.ceil(30 - state.redLightTimer))} วิ)`;
         utilEl.style.color = '#ef4444';
       } else if (state.cctvAnomalyActive) {
-        utilEl.textContent = `📹 กล้องผิดปกติ! (${Math.max(0, Math.ceil(40 - state.cctvAnomalyTimer))} วิ)`;
-        utilEl.style.color = '#f87171';
-      } else if (state.powerOut) {
-        utilEl.textContent = `⚡ ไฟดับ! (${Math.max(0, Math.ceil(15 - state.powerTimer))} วิ)`;
+        utilEl.textContent = `กล้อง CAM 0${state.cctvAnomalyCam + 1} ผิดปกติ! (${Math.max(0, Math.ceil(40 - state.cctvAnomalyTimer))} วิ)`;
         utilEl.style.color = '#f87171';
       } else if (state.whisperActive && !state.cashierLightsOff) {
-        utilEl.textContent = `🕯 เสียงกระซิบ! ปิดไฟแคชเชียร์`;
+        utilEl.textContent = `เสียงกระซิบ! ปิดไฟแคชเชียร์ (${Math.max(0, Math.ceil(16 - state.whisperTimer))} วิ)`;
         utilEl.style.color = '#f472b6';
-      } else if (state.bloodActive) {
-        utilEl.textContent = `🩸 คราบสีแดง (${Math.max(0, Math.ceil(28 - state.bloodTimer))} วิ)`;
+      } else if (state.powerOut) {
+        utilEl.textContent = `ไฟดับ! สับคัตเอาต์ (${Math.max(0, Math.ceil(15 - state.powerTimer))} วิ)`;
         utilEl.style.color = '#f87171';
+      } else if (state.bloodActive) {
+        utilEl.textContent = `คราบแดง! ใช้ไม้ม็อบ (${Math.max(0, Math.ceil(28 - state.bloodTimer))} วิ)`;
+        utilEl.style.color = '#f87171';
+      } else if (state.faucetOn) {
+        utilEl.textContent = `ปิดก๊อกน้ำ BATHROOM (${Math.max(0, Math.ceil(22 - state.faucetTimer))} วิ)`;
+        utilEl.style.color = '#38bdf8';
+      } else if (state.fallenItemActive) {
+        utilEl.textContent = `เก็บสินค้าตกพื้น (${Math.max(0, Math.ceil(25 - state.fallenTimer))} วิ)`;
+        utilEl.style.color = '#fbbf24';
       } else if (state.rushRemainingCount > 0) {
-        utilEl.textContent = `🔥 ลูกค้าเข้าเยอะ (+${state.rushRemainingCount})`;
+        utilEl.textContent = `ลูกค้าเข้าเยอะ! (+${state.rushRemainingCount} คน)`;
         utilEl.style.color = '#facc15';
+      } else if (state.phoneRinging) {
+        utilEl.textContent = 'โทรศัพท์ดัง (ห้ามรับ!)';
+        utilEl.style.color = '#c084fc';
       } else {
         utilEl.textContent = 'ปกติ';
         utilEl.style.color = '#38bdf8';
@@ -4548,13 +4578,10 @@
       const handText = document.getElementById('handItemText');
       if (state.heldItem) {
         handRow.classList.remove('hidden');
-        const names = {
-          trash: 'ถุงขยะดำ',
-          mop: 'ไม้ม็อบ',
-          meat: 'ลังเนื้อสด',
-          product: 'สินค้าจากชั้นวาง'
-        };
-        handText.textContent = names[state.heldItem] || state.heldItem;
+        if (state.heldItem === 'trash') handText.textContent = 'ถุงขยะดำ';
+        else if (state.heldItem === 'mop') handText.textContent = 'ไม้ม็อบทำความสะอาด';
+        else if (state.heldItem === 'meat') handText.textContent = 'ลังเนื้อสด (นำไปวางหน้าร้าน)';
+        else if (state.heldItem === 'product') handText.textContent = 'สินค้า (กดสแกนส่งลูกค้าได้เลย)';
       } else {
         handRow.classList.add('hidden');
       }
